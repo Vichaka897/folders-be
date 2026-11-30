@@ -1,0 +1,5 @@
+server/.venv/
+server/data/
+server/logs/
+__pycache__/
+.pytest_cache/

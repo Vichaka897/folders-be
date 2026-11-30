@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folders BE – waar is het goedkoopst</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a5cff">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0e1116);--panel:light-dark(#f4f5f7,#171b22);--line:light-dark(#e2e5ea,#2a303a);
+ --ink:light-dark(#121418,#eef1f5);--mute:light-dark(#5b6370,#9aa3b0);
+ --red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px max(4vw,16px);border-bottom:4px solid var(--blue)}
+h1{font-size:clamp(22px,3vw,30px);line-height:1.1;margin:0;font-weight:800}
+h1 .be{color:var(--blue)}
+#lang{min-height:44px;font-weight:600;border-radius:999px;padding:8px 12px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{font:600 15px Figtree,sans-serif;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 16px;border-radius:999px;cursor:pointer;min-height:44px}
+nav button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{padding:20px max(4vw,16px);max-width:1280px;margin:0 auto}
+section{display:none}section.on{display:block}
+h2{font-size:24px;margin:0 0 6px}
+.note{color:var(--mute);font-size:14px;margin:4px 0 16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,select{font:16px Figtree,sans-serif;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--amber);outline-offset:1px}
+.btn{font:600 15px Figtree,sans-serif;border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--blue);color:#fff}
+.btn.ghost{background:var(--panel);color:var(--ink);border:2px solid var(--line)}
+.btn.red{background:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:14px}
+.card{border:2px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:12px;background:var(--bg);position:relative}
+.img{width:72px;height:72px;flex:none;border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line)}
+.img img{max-width:100%;max-height:100%;object-fit:contain}
+.img b{font-size:26px;color:#fff;width:100%;height:100%;display:grid;place-items:center}
+.card h3{font-size:16px;margin:0 0 2px;line-height:1.25}
+.card .best{font-size:14px;margin-top:4px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;color:#fff;white-space:nowrap}
+.qty{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}
+.qty button{width:36px;height:36px;border-radius:8px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-size:18px;cursor:pointer}
+.qty .btn{width:auto;font-size:14px;white-space:nowrap}
+.pill+b,.best b{white-space:nowrap}
+.x{position:absolute;top:6px;right:6px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer;width:36px;height:36px}
+.suggest{border:2px solid var(--line);border-radius:10px;margin-top:6px;max-height:280px;overflow:auto;display:none}
+.suggest div{padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
+.suggest div:hover,.suggest div.act{background:var(--panel)}
+.totals{display:grid;gap:8px;margin:14px 0}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:26px;border-radius:6px;background:var(--panel);overflow:hidden}
+.bar .t i{display:block;height:100%}
+.bar .v{text-align:right;font-weight:600;white-space:nowrap}
+.bar small{color:var(--mute);font-weight:400}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:12px 0 20px}
+.stat{border-radius:14px;padding:16px;background:var(--panel)}
+.stat .k{font-size:14px;color:var(--mute)}.stat .n{font-size:clamp(26px,4vw,38px);font-weight:800;line-height:1.1}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.num{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.cheap{background:color-mix(in srgb,var(--green) 18%,transparent);font-weight:700}
+.promo{color:var(--red);font-weight:700;font-size:12px}
+#map{height:520px;border-radius:14px;border:2px solid var(--line);margin-top:12px}
+.maplist{margin-top:12px;display:grid;gap:6px}
+.maplist div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:8px;background:var(--panel);font-size:15px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips label{font-size:14px;border:2px solid var(--line);border-radius:999px;padding:6px 10px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.today{background:var(--amber);color:#000;padding:1px 6px;border-radius:6px;font-weight:700}
+dialog{border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);max-width:640px;width:94vw}
+dialog .pr{display:grid;grid-template-columns:1fr 110px 80px;gap:8px;align-items:center;margin:4px 0}
+.src{font-size:13px;margin-top:4px;color:var(--mute)}.src.ok::before,.src.warn::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--green)}.src.warn::before{background:var(--amber)}
+.cand{display:flex;gap:8px;align-items:center;font-size:14px;padding:4px 0}.cand img{width:36px;height:36px;object-fit:contain;background:#fff;border-radius:6px}
+.empty{padding:30px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:14px;margin-top:14px}
+@media(max-width:600px){.bar{grid-template-columns:100px minmax(0,1fr) 76px;font-size:13px}#map{height:400px}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{border:0;padding:2px 0}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1><span data-t="title1">Folders</span> <span class="be">BE</span> · <span data-t="title2">waar is het goedkoopst</span></h1><div id="src" class="src"></div></div>
+ <div class="row" style="gap:8px">
+  <nav id="tabs">
+   <button data-tab="list" class="on" data-t="tabList">Mijn lijst</button>
+   <button data-tab="cmp" data-t="tabCmp">Vergelijking</button>
+   <button data-tab="map" data-t="tabMap">Kaart</button>
+   <button data-tab="fold" data-t="tabFold">Wanneer verschijnen de folders</button>
+  </nav>
+  <select id="lang" aria-label="Taal / Langue / Language / Език">
+   <option value="nl">Nederlands</option><option value="fr">Français</option><option value="en">English</option><option value="bg">Български</option>
+  </select>
+ </div>
+</header>
+<main>
+
+<section id="list" class="on">
+ <h2 data-t="listH">Mijn boodschappenlijst</h2>
+ <p class="note" data-t="listNote"></p>
+ <div class="row">
+  <input id="q" data-tp="searchPh" style="flex:1 1 280px" autocomplete="off">
+  <button class="btn" id="addCustom" data-t="addCustom"></button>
+ </div>
+ <div class="suggest" id="sug"></div>
+ <div class="grid" id="mylist"></div>
+ <div class="row" style="margin-top:18px">
+  <button class="btn ghost" id="exp" data-t="exp"></button>
+  <button class="btn ghost" id="imp" data-t="imp"></button>
+  <button class="btn ghost" id="clr" data-t="clr"></button>
+  <label style="display:flex;gap:6px;align-items:center;margin-left:auto"><span data-t="server"></span> <input id="apiurl" style="width:230px" placeholder="http://localhost:8000"></label>
+  <button class="btn ghost" id="reconnect" data-t="reconnect"></button>
+ </div>
+</section>
+
+<section id="cmp">
+ <h2 data-t="cmpH"></h2>
+ <p class="note" id="cmpnote"></p>
+ <div class="chips" id="storeFilter"></div>
+ <div class="hero" id="hero"></div>
+ <h3 data-t="totH"></h3>
+ <div class="totals" id="totals"></div>
+ <h3 data-t="detH"></h3>
+ <div class="scroll"><table id="ptable"></table></div>
+</section>
+
+<section id="map">
+ <h2 data-t="mapH"></h2>
+ <p class="note" data-t="mapNote"></p>
+ <div class="row">
+  <button class="btn" id="geo" data-t="geo"></button>
+  <input id="place" data-tp="placePh" style="flex:1 1 220px">
+  <button class="btn ghost" id="find" data-t="find"></button>
+  <select id="rad"><option value="2000">2 km</option><option value="5000" selected>5 km</option><option value="10000">10 km</option><option value="20000">20 km</option></select>
+  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="onlyList" checked style="min-height:auto"> <span data-t="onlyList"></span></label>
+ </div>
+ <p class="note" id="mapmsg"></p>
+ <div id="map"></div>
+ <div class="maplist" id="maplist"></div>
+</section>
+
+<section id="fold">
+ <h2 data-t="foldH"></h2>
+ <p class="note" data-t="foldNote"></p>
+ <div class="scroll"><table id="ftable" class="stack"></table></div>
+</section>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dform"></form></dialog>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="match.js"></script>
+<script>
+{
+// ================= Talen / Langues / Languages / Езици =================
+const T={
+nl:{title1:'Folders',title2:'waar is het goedkoopst',tabList:'Mijn lijst',tabCmp:'Vergelijking',tabMap:'Kaart',tabFold:'Wanneer verschijnen de folders',
+ listH:'Mijn boodschappenlijst',listNote:'Zoek in de catalogus of voeg je eigen product toe. Foto’s komen van Open Food Facts; je kunt foto en prijzen per product aanpassen.',
+ searchPh:'bv. melk, Coca-Cola, koffie…',addCustom:'+ Toevoegen als eigen product',exp:'Gegevens kopiëren (JSON)',imp:'Gegevens plakken (JSON)',clr:'Lijst leegmaken',server:'Server',reconnect:'Prijzen vernieuwen',
+ cmpH:'Vergelijking van je lijst',totH:'Totaal per keten (alleen producten die de keten heeft)',detH:'Details per product',
+ mapH:'Winkels in de buurt',mapNote:'Winkelgegevens: OpenStreetMap. Geef toegang tot je locatie of typ een stad/postcode.',geo:'Mijn locatie',placePh:'bv. 1000 Brussel, Gent, Luik',find:'Zoeken',onlyList:'alleen ketens uit de vergelijking',
+ foldH:'Wanneer verschijnen de folders in België',foldNote:'Gecontroleerd op 30.11.2026. Schema’s veranderen (Lidl start sinds maart 2026 op maandag) en verschuiven bij feestdagen. „Onbevestigd” = geen betrouwbare bron gevonden.',
+ connecting:'Verbinden met de server…',liveOk:'Echte aanbiedingen van {n} ketens · bijgewerkt {d}',liveEmpty:'De server draait, maar er zijn nog geen aanbiedingen – start collect-now',offline:'Voorbeeldprijzen – geen verbinding met de server',
+ emptyList:'Je lijst is leeg. Zoek hierboven een product.',cheapest:'Goedkoopst:',noPromo:'deze week niet in promotie',noPrices:'geen prijzen – klik op „Details”',until:'t.e.m.',from:'vanaf',details:'Details',less:'minder',more:'meer',remove:'verwijderen',
+ notInCat:'Niet in de catalogus – voeg toe als eigen product.',
+ found:'Gevonden in de folders',foundNote:'Vink de aanbiedingen aan die NIET dit product zijn – ze worden uitgesloten.',nothing:'Deze week niets gevonden. Probeer andere zoekwoorden.',excluded:'Uitgesloten: {n}',undo:'terugzetten',
+ dlgLive:'De prijzen komen uit de huidige promoties van de ketens.',dlgCustom:'Vul de prijzen in die je in de folders ziet.',dlgSample:'Dit zijn voorbeeldprijzen. Vervang ze door de echte; leeg = keten heeft het product niet.',
+ name:'Naam',queryL:'Zoekwoorden in de folders (in het Nederlands, bv. „volle melk 1l”)',imgL:'Foto (URL) – leeg = automatisch zoeken',pricesH:'Prijzen per keten',pricesNote:'Hier kun je zelf een prijs invullen – die gaat voor op de gevonden prijs.',promoPh:'promo',
+ resetSample:'Voorbeeldprijzen terug',cancel:'Annuleren',save:'Opslaan',
+ cmpNote:'{n} producten · kies welke ketens meedoen. ',cmpLive:'Prijzen uit de huidige promoties; een product dat niet in promotie is bij een keten, wordt daar niet getoond (vul de gewone prijs zelf in als je wilt).',cmpSample:'Prijzen zonder „eigen” zijn voorbeeldprijzen.',cmpEmpty:'Voeg producten toe in „Mijn lijst”.',
+ oneStore:'Goedkoopst in één winkel',hasAll:'heeft alle {n} producten',mostPromo:'Meeste producten in promotie',noneAll:'Geen enkele keten heeft alle producten',xOfN:'{a} van {n} producten',
+ split:'Als je elk product koopt waar het het goedkoopst is',stores:'{n} winkels',saving:'je bespaart {v}',noPrice:'{n} zonder prijs',route:'Route bij opsplitsen',prod:'prod.',
+ thProduct:'Product',thQty:'Aantal',own:'eigen',
+ mapFail:'De kaart kon niet laden (geen verbinding met unpkg.com).',noGeo:'Je browser ondersteunt geen locatie – typ een stad.',locating:'Locatie zoeken…',geoDenied:'Geen toegang tot je locatie – typ een stad of postcode.',
+ searching:'Zoeken naar „{v}”…',notFound:'Deze plaats niet gevonden in België.',placeErr:'Fout bij het zoeken naar de plaats.',youHere:'Je bent hier',loadingShops:'Winkels laden van OpenStreetMap…',
+ cheapFor:'goedkoopst voor {n}',cheapForLong:'Goedkoopst voor {n} van je producten',noShops:'Geen winkels gevonden binnen deze straal.',shopsMsg:'{n} winkels binnen {r} km. Grotere punten = ketens waar minstens één product van je lijst het goedkoopst is.',overpassErr:'OpenStreetMap (Overpass) antwoordt niet – probeer het straks opnieuw.',
+ thChain:'Keten',thStart:'Nieuwe folder / start',thValid:'Geldigheid',thNext:'Volgende (ong.)',thNote:'Opmerking',thSrc:'Bron',today:'vandaag',weekly:'1 week',biweekly:'2 weken',irregular:'onregelmatig',unconfirmed:'Onbevestigd',
+ copied:'Gekopieerd ✓',copyFail:'Kopiëren niet toegestaan',impH:'Gegevens plakken',impNote:'Plak JSON die uit deze app is gekopieerd.',impBtn:'Plakken',promo2nd:'2e aan -50%'},
+fr:{title1:'Folders',title2:'où est-ce le moins cher',tabList:'Ma liste',tabCmp:'Comparaison',tabMap:'Carte',tabFold:'Quand sortent les folders',
+ listH:'Ma liste de courses',listNote:'Cherchez dans le catalogue ou ajoutez votre propre produit. Les photos viennent d’Open Food Facts ; vous pouvez modifier la photo et les prix de chaque produit.',
+ searchPh:'ex. lait, Coca-Cola, café…',addCustom:'+ Ajouter comme produit perso',exp:'Copier les données (JSON)',imp:'Coller des données (JSON)',clr:'Vider la liste',server:'Serveur',reconnect:'Actualiser les prix',
+ cmpH:'Comparaison de votre liste',totH:'Total par enseigne (uniquement les produits qu’elle propose)',detH:'Détail par produit',
+ mapH:'Magasins à proximité',mapNote:'Données des magasins : OpenStreetMap. Autorisez la localisation ou tapez une ville/un code postal.',geo:'Ma position',placePh:'ex. 1000 Bruxelles, Gand, Liège',find:'Chercher',onlyList:'uniquement les enseignes de la comparaison',
+ foldH:'Quand sortent les folders en Belgique',foldNote:'Vérifié le 30.11.2026. Les calendriers changent (Lidl démarre le lundi depuis mars 2026) et se décalent les jours fériés. « Non confirmé » = pas de source fiable trouvée.',
+ connecting:'Connexion au serveur…',liveOk:'Vraies promos de {n} enseignes · mis à jour {d}',liveEmpty:'Le serveur tourne, mais aucune promo n’a encore été collectée – lancez collect-now',offline:'Prix d’exemple – pas de connexion au serveur',
+ emptyList:'Votre liste est vide. Cherchez un produit ci-dessus.',cheapest:'Le moins cher :',noPromo:'pas en promo cette semaine',noPrices:'pas de prix – cliquez sur « Détails »',until:'jusqu’au',from:'à partir du',details:'Détails',less:'moins',more:'plus',remove:'supprimer',
+ notInCat:'Pas dans le catalogue – ajoutez-le comme produit perso.',
+ found:'Trouvé dans les folders',foundNote:'Cochez les offres qui ne sont PAS ce produit – elles seront exclues.',nothing:'Rien trouvé cette semaine. Essayez d’autres mots-clés.',excluded:'Exclues : {n}',undo:'rétablir',
+ dlgLive:'Les prix viennent des promotions actuelles des enseignes.',dlgCustom:'Entrez les prix que vous voyez dans les folders.',dlgSample:'Ce sont des prix d’exemple. Remplacez-les par les vrais ; vide = l’enseigne n’a pas le produit.',
+ name:'Nom',queryL:'Mots-clés dans les folders (en néerlandais, ex. « volle melk 1l »)',imgL:'Photo (URL) – vide = recherche automatique',pricesH:'Prix par enseigne',pricesNote:'Vous pouvez saisir un prix vous-même – il prime sur le prix trouvé.',promoPh:'promo',
+ resetSample:'Remettre les prix d’exemple',cancel:'Annuler',save:'Enregistrer',
+ cmpNote:'{n} produits · choisissez les enseignes à comparer. ',cmpLive:'Prix des promotions en cours ; un produit qui n’est pas en promo chez une enseigne n’y apparaît pas (saisissez le prix normal si vous voulez).',cmpSample:'Les prix sans « perso » sont des exemples.',cmpEmpty:'Ajoutez des produits dans « Ma liste ».',
+ oneStore:'Le moins cher dans un seul magasin',hasAll:'a les {n} produits',mostPromo:'Le plus de produits en promo',noneAll:'Aucune enseigne n’a tous les produits',xOfN:'{a} produits sur {n}',
+ split:'Si vous achetez chaque produit là où il est le moins cher',stores:'{n} magasins',saving:'vous économisez {v}',noPrice:'{n} sans prix',route:'Itinéraire en répartissant',prod:'prod.',
+ thProduct:'Produit',thQty:'Qté',own:'perso',
+ mapFail:'La carte n’a pas pu se charger (pas de connexion à unpkg.com).',noGeo:'Votre navigateur ne gère pas la localisation – tapez une ville.',locating:'Recherche de la position…',geoDenied:'Pas d’accès à la position – tapez une ville ou un code postal.',
+ searching:'Recherche de « {v} »…',notFound:'Lieu introuvable en Belgique.',placeErr:'Erreur lors de la recherche du lieu.',youHere:'Vous êtes ici',loadingShops:'Chargement des magasins depuis OpenStreetMap…',
+ cheapFor:'le moins cher pour {n}',cheapForLong:'Le moins cher pour {n} de vos produits',noShops:'Aucun magasin trouvé dans ce rayon.',shopsMsg:'{n} magasins dans un rayon de {r} km. Les gros points = enseignes où au moins un produit de votre liste est le moins cher.',overpassErr:'OpenStreetMap (Overpass) ne répond pas – réessayez dans un instant.',
+ thChain:'Enseigne',thStart:'Nouveau folder / début',thValid:'Validité',thNext:'Prochain (approx.)',thNote:'Remarque',thSrc:'Source',today:'aujourd’hui',weekly:'1 semaine',biweekly:'2 semaines',irregular:'irrégulier',unconfirmed:'Non confirmé',
+ copied:'Copié ✓',copyFail:'Copie non autorisée',impH:'Coller des données',impNote:'Collez le JSON copié depuis cette appli.',impBtn:'Coller',promo2nd:'2e à -50%'},
+en:{title1:'Flyers',title2:'where is it cheapest',tabList:'My list',tabCmp:'Comparison',tabMap:'Map',tabFold:'When flyers come out',
+ listH:'My shopping list',listNote:'Search the catalogue or add your own product. Photos come from Open Food Facts; you can change the photo and prices of each product.',
+ searchPh:'e.g. milk, Coca-Cola, coffee…',addCustom:'+ Add as my own product',exp:'Copy data (JSON)',imp:'Paste data (JSON)',clr:'Clear list',server:'Server',reconnect:'Refresh prices',
+ cmpH:'Comparing your list',totH:'Total per chain (only products the chain has)',detH:'Details per product',
+ mapH:'Nearest shops',mapNote:'Shop data: OpenStreetMap. Allow location access or type a city/postcode.',geo:'My location',placePh:'e.g. 1000 Brussels, Ghent, Liège',find:'Search',onlyList:'only chains in the comparison',
+ foldH:'When flyers come out in Belgium',foldNote:'Checked on 30 Nov 2026. Schedules change (Lidl has started on Mondays since March 2026) and shift around public holidays. “Unconfirmed” = no reliable source found.',
+ connecting:'Connecting to the server…',liveOk:'Real offers from {n} chains · updated {d}',liveEmpty:'The server is running but no offers have been collected yet – run collect-now',offline:'Sample prices – no connection to the server',
+ emptyList:'Your list is empty. Search for a product above.',cheapest:'Cheapest:',noPromo:'not on promotion this week',noPrices:'no prices – click “Details”',until:'until',from:'from',details:'Details',less:'fewer',more:'more',remove:'remove',
+ notInCat:'Not in the catalogue – add it as your own product.',
+ found:'Found in the flyers',foundNote:'Tick the offers that are NOT this product – they will be excluded.',nothing:'Nothing found this week. Try other search words.',excluded:'Excluded: {n}',undo:'restore',
+ dlgLive:'Prices come from the chains’ current promotions.',dlgCustom:'Enter the prices you see in the flyers.',dlgSample:'These are sample prices. Replace them with real ones; empty = chain doesn’t sell it.',
+ name:'Name',queryL:'Search words for the flyers (in Dutch, e.g. “volle melk 1l”)',imgL:'Photo (URL) – empty = automatic search',pricesH:'Prices per chain',pricesNote:'You can type a price here yourself – it takes priority over the price found.',promoPh:'promo',
+ resetSample:'Restore sample prices',cancel:'Cancel',save:'Save',
+ cmpNote:'{n} products · choose which chains to include. ',cmpLive:'Prices from current promotions; a product not on promotion at a chain isn’t shown there (type the regular price yourself if you like).',cmpSample:'Prices without “own” are samples.',cmpEmpty:'Add products in “My list”.',
+ oneStore:'Cheapest in one shop',hasAll:'has all {n} products',mostPromo:'Most products on promotion',noneAll:'No chain has every product',xOfN:'{a} of {n} products',
+ split:'If you buy each product where it is cheapest',stores:'{n} shops',saving:'you save {v}',noPrice:'{n} without a price',route:'Route when splitting',prod:'prod.',
+ thProduct:'Product',thQty:'Qty',own:'own',
+ mapFail:'The map could not load (no connection to unpkg.com).',noGeo:'Your browser doesn’t support location – type a city.',locating:'Finding your location…',geoDenied:'No access to your location – type a city or postcode.',
+ searching:'Searching for “{v}”…',notFound:'Couldn’t find this place in Belgium.',placeErr:'Error while searching for the place.',youHere:'You are here',loadingShops:'Loading shops from OpenStreetMap…',
+ cheapFor:'cheapest for {n}',cheapForLong:'Cheapest for {n} of your products',noShops:'No shops found within this radius.',shopsMsg:'{n} shops within {r} km. Bigger dots = chains where at least one product on your list is cheapest.',overpassErr:'OpenStreetMap (Overpass) is not responding – try again shortly.',
+ thChain:'Chain',thStart:'New flyer / start',thValid:'Valid',thNext:'Next (approx.)',thNote:'Note',thSrc:'Source',today:'today',weekly:'1 week',biweekly:'2 weeks',irregular:'irregular',unconfirmed:'Unconfirmed',
+ copied:'Copied ✓',copyFail:'Copying not allowed',impH:'Paste data',impNote:'Paste JSON copied from this app.',impBtn:'Paste',promo2nd:'2nd at -50%'},
+bg:{title1:'Брошури',title2:'къде е най-евтино',tabList:'Моят списък',tabCmp:'Сравнение',tabMap:'Карта',tabFold:'Кога излизат брошурите',
+ listH:'Моят списък с продукти',listNote:'Търси в каталога или добави свой продукт. Снимките идват от Open Food Facts; можеш да смениш снимката и цените за всеки продукт.',
+ searchPh:'напр. мляко, Coca-Cola, кафе…',addCustom:'+ Добави като свой продукт',exp:'Копирай данните (JSON)',imp:'Вмъкни данни (JSON)',clr:'Изчисти списъка',server:'Сървър',reconnect:'Обнови цените',
+ cmpH:'Сравнение на списъка',totH:'Общо по вериги (само продуктите, които веригата има)',detH:'Детайли по продукт',
+ mapH:'Най-близките магазини',mapNote:'Данни за магазините: OpenStreetMap. Позволи достъп до местоположението или въведи град/пощенски код.',geo:'Моето местоположение',placePh:'напр. 1000 Brussel, Gent, Liège',find:'Търси',onlyList:'само вериги от сравнението',
+ foldH:'Кога излизат брошурите в Белгия',foldNote:'Проверено на 30.11.2026. Графиците се менят (Lidl стартира в понеделник от март 2026), а при празници датите се изместват. „Непотвърдено“ = не намерих надежден източник.',
+ connecting:'Свързване със сървъра…',liveOk:'Реални оферти от {n} вериги · обновено {d}',liveEmpty:'Сървърът работи, но още няма събрани оферти – пусни collect-now',offline:'Примерни цени – няма връзка със сървъра',
+ emptyList:'Списъкът е празен. Потърси продукт отгоре.',cheapest:'Най-евтино:',noPromo:'не е в промоция тази седмица',noPrices:'няма цени – натисни „Детайли“',until:'до',from:'от',details:'Детайли',less:'по-малко',more:'повече',remove:'премахни',
+ notInCat:'Няма го в каталога – добави като свой продукт.',
+ found:'Намерени в брошурите',foundNote:'Сложи отметка на офертите, които НЕ са този продукт – ще бъдат изключени.',nothing:'Нищо не е намерено тази седмица. Пробвай с други думи за търсене.',excluded:'Изключени: {n}',undo:'върни ги',
+ dlgLive:'Цените идват от текущите промоции на веригите.',dlgCustom:'Въведи цените, които виждаш в брошурите.',dlgSample:'Попълнени са примерни цени. Поправи ги с реалните; празно = веригата няма продукта.',
+ name:'Наименование',queryL:'Думи за търсене в брошурите (на нидерландски, напр. „volle melk 1l“)',imgL:'Снимка (URL) – празно = автоматично търсене',pricesH:'Цени по вериги',pricesNote:'Тук можеш да въведеш цена на ръка – тя има предимство пред намерената.',promoPh:'промо',
+ resetSample:'Върни примерните',cancel:'Отказ',save:'Запази',
+ cmpNote:'{n} продукта · избери кои вериги да участват. ',cmpLive:'Цените са от текущите промоции; продукт без промоция във веригата не се показва (въведи редовната цена на ръка, ако искаш).',cmpSample:'Цените без отметка „твоя“ са примерни.',cmpEmpty:'Добави продукти в „Моят списък“.',
+ oneStore:'Най-евтино в един магазин',hasAll:'има всичките {n} продукта',mostPromo:'Най-много от списъка в промоция',noneAll:'Никоя верига няма всички продукти',xOfN:'{a} от {n} продукта',
+ split:'Ако купиш всеки продукт там, където е най-евтин',stores:'{n} магазина',saving:'спестяваш {v}',noPrice:'{n} без цена',route:'Маршрут при разделяне',prod:'прод.',
+ thProduct:'Продукт',thQty:'Бр.',own:'твоя',
+ mapFail:'Картата не се зареди (няма връзка към unpkg.com).',noGeo:'Браузърът не поддържа местоположение – въведи град.',locating:'Търся местоположението…',geoDenied:'Нямам достъп до местоположението – въведи град или пощенски код.',
+ searching:'Търся „{v}“…',notFound:'Не намерих това място в Белгия.',placeErr:'Грешка при търсене на мястото.',youHere:'Ти си тук',loadingShops:'Зареждам магазините от OpenStreetMap…',
+ cheapFor:'най-евтин за {n}',cheapForLong:'Най-евтин за {n} от твоите продукта',noShops:'Няма намерени магазини в този радиус.',shopsMsg:'{n} магазина в радиус {r} км. По-големите точки = вериги, където е най-евтин поне един продукт от списъка.',overpassErr:'OpenStreetMap (Overpass) не отговори – опитай пак след малко.',
+ thChain:'Верига',thStart:'Нова брошура / старт',thValid:'Валидност',thNext:'Следваща (ориент.)',thNote:'Бележка',thSrc:'Източник',today:'днес',weekly:'1 седмица',biweekly:'2 седмици',irregular:'нередовно',unconfirmed:'Непотвърдено',
+ copied:'Копирано ✓',copyFail:'Копирането не е позволено',impH:'Вмъкни данни',impNote:'Постави JSON, копиран от това приложение.',impBtn:'Вмъкни',promo2nd:'2-ри на -50%'}
+};
+const LOC={nl:'nl-BE',fr:'fr-BE',en:'en-GB',bg:'bg-BG'};
+const OFFER_NOTES={aldi_app:{nl:'alleen met de ALDI-app',fr:'uniquement avec l’app ALDI',en:'ALDI app only',bg:'само с Aldi-app'},
+ lidl_plus:{nl:'alleen met Lidl Plus',fr:'uniquement avec Lidl Plus',en:'Lidl Plus only',bg:'само с Lidl Plus'},
+ superplus:{nl:'met SuperPlus-kaart',fr:'avec la carte SuperPlus',en:'with SuperPlus card',bg:'със SuperPlus-карта'},
+ xtra:{nl:'met Xtra-kaart',fr:'avec la carte Xtra',en:'with Xtra card',bg:'с Xtra-карта'}};
+const OLD_NOTES={'само с Aldi-app':'aldi_app','само с Lidl Plus':'lidl_plus','SuperPlus-карта':'superplus','с Xtra-карта':'xtra'};
+const noteTxt=n=>{const k=OLD_NOTES[n]||n;return OFFER_NOTES[k]?OFFER_NOTES[k][S.lang]:n};
+
+// ---------- Състояние ----------
+const LS='bebrochures.v1';
+let S={items:[],imgs:{},over:{},stores:null,lang:'nl'};
+try{const j=JSON.parse(localStorage.getItem(LS));if(j)S=Object.assign(S,j)}catch(e){}
+if(!T[S.lang])S.lang='nl';
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const t=(k,v={})=>(T[S.lang][k]??T.nl[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const eur=v=>v==null?'—':'€\u00a0'+v.toFixed(2).replace('.',',');
+const dm=s=>s?s.slice(8,10)+'.'+s.slice(5,7):'';
+const wdName=(d,style='short')=>new Intl.DateTimeFormat(LOC[S.lang],{weekday:style}).format(new Date(2026,10,29+d)); // 29.11.2026 = zondag
+
+// ---------- Ketens ----------
+const CH = [
+ {id:'colruyt',n:'Colruyt',c:'#e2001a',f:.92,food:1,re:/colruyt/i,url:'https://www.colruyt.be/nl/acties'},
+ {id:'okay',n:'OKay',c:'#f39200',f:.97,food:1,re:/^okay|okay compact/i,url:'https://www.okay.be/nl/promoties'},
+ {id:'bioplanet',n:'Bio-Planet',c:'#7ab929',f:1.28,food:1,re:/bio.?planet/i,url:'https://www.bioplanet.be'},
+ {id:'spar',n:'Spar',c:'#00843d',f:1.1,food:1,re:/\bspar\b/i,url:'https://www.spar.be'},
+ {id:'delhaize',n:'Delhaize',c:'#e4002b',f:1.05,food:1,re:/delhaize|shop.?(n|&|and).?go/i,url:'https://www.delhaize.be/nl/Promolandingpage'},
+ {id:'carrefour',n:'Carrefour',c:'#004e9f',f:1.02,food:1,re:/carrefour/i,url:'https://www.carrefour.be/nl/folders'},
+ {id:'ah',n:'Albert Heijn',c:'#00a0e2',f:.99,food:1,re:/albert heijn/i,url:'https://www.ah.be/bonus'},
+ {id:'jumbo',n:'Jumbo',c:'#eeb717',f:.96,food:1,re:/^jumbo/i,url:'https://www.jumbo.com/aanbiedingen'},
+ {id:'inter',n:'Intermarché',c:'#d52b1e',f:1.0,food:1,re:/intermarch/i,url:'https://www.intermarche.be'},
+ {id:'aldi',n:'Aldi',c:'#00205b',f:.86,food:1,re:/^aldi/i,url:'https://www.aldi.be/nl/aanbiedingen.html'},
+ {id:'lidl',n:'Lidl',c:'#0050aa',f:.87,food:1,re:/^lidl/i,url:'https://www.lidl.be/c/nl-BE/folders-magazines/s10008101'},
+ {id:'action',n:'Action',c:'#1e3e8f',f:.8,nf:1,re:/^action$/i,url:'https://www.action.com/nl-be/weekactie/'},
+ {id:'zeeman',n:'Zeeman',c:'#003c7d',nf:1,re:/zeeman/i},{id:'wibra',n:'Wibra',c:'#e5007d',nf:1,re:/wibra/i},
+ {id:'kruidvat',n:'Kruidvat',c:'#e30613',f:.96,drug:1,re:/kruidvat/i,url:'https://www.kruidvat.be/folder'},
+ {id:'di',n:'Di',c:'#e6007e',f:1.04,drug:1,re:/^di$/i},
+ {id:'brico',n:'Brico',c:'#ec6608',diy:1,re:/^brico(?!.*planit)/i},{id:'bricoplanit',n:'BricoPlanit',c:'#ec6608',diy:1,re:/bricoplanit/i},
+ {id:'gamma',n:'Gamma',c:'#1d3e8e',diy:1,re:/gamma/i},{id:'hubo',n:'Hubo',c:'#e2001a',diy:1,re:/hubo/i},{id:'mrbrico',n:'Mr. Bricolage',c:'#e2001a',diy:1,re:/mr\.? ?bricolage/i},
+ {id:'mm',n:'MediaMarkt',c:'#df0000',el:1,re:/media ?markt/i},{id:'krefel',n:'Krëfel',c:'#e30613',el:1,re:/kr[eë]fel/i},{id:'vdb',n:'Vanden Borre',c:'#ff6600',el:1,re:/vanden ?borre/i},
+ {id:'ikea',n:'IKEA',c:'#0058a3',home:1,re:/ikea/i},{id:'jysk',n:'JYSK',c:'#143c8a',home:1,re:/jysk/i},{id:'kwantum',n:'Kwantum',c:'#e30613',home:1,re:/kwantum/i},{id:'leenbakker',n:'Leen Bakker',c:'#e2001a',home:1,re:/leen bakker/i},
+ {id:'decathlon',n:'Decathlon',c:'#0082c3',sport:1,re:/decathlon/i},{id:'asa',n:'A.S.Adventure',c:'#00594f',sport:1,re:/a\.?s\.? ?adventure/i},
+ {id:'tomco',n:'Tom&Co',c:'#e4003a',pet:1,re:/tom ?(&|and|en) ?co/i},{id:'maxizoo',n:'Maxi Zoo',c:'#e30613',pet:1,re:/maxi ?zoo/i}
+];
+const CHM=Object.fromEntries(CH.map(c=>[c.id,c]));
+
+// ---------- Folders: schema ----------
+// [keten, startdag (0=zo … 6=za, null=onbekend), van-dag, tot-dag, weken (1/2/null=onregelmatig), bron, noot-sleutel]
+const FOLD=[
+ ['colruyt',3,3,2,2,'myShopi'],['okay',2,null,null,2,'myShopi','okay'],['bioplanet',3,null,null,2,'—','bioplanet'],['spar',null,null,null,2,'myShopi','spar'],
+ ['delhaize',4,4,3,1,'Paris Match, RetailDetail','delhaize'],['carrefour',3,3,2,1,'Paris Match, myShopi','carrefour'],['ah',1,1,0,1,'RetailDetail, myShopi','ah'],
+ ['jumbo',3,3,2,1,'myShopi, Jumbo PDF','jumbo'],['inter',6,null,null,1,'myShopi','inter'],['aldi',1,1,0,1,'RetailDetail, La Libre, myShopi','aldi'],
+ ['lidl',1,1,6,1,'RetailDetail (24.03.2026), myShopi','lidl'],['action',3,3,2,1,'Action.com'],['zeeman',6,6,5,1,'myShopi','zeeman'],['wibra',null,null,null,1,'myShopi','wibra'],
+ ['kruidvat',5,null,null,1,'myShopi','kruidvat'],['di',null,null,null,null,'—','unc'],['brico',1,1,0,1,'Brico.be','brico'],['bricoplanit',1,1,0,1,'Brico.be','bricoplanit'],
+ ['gamma',3,3,2,2,'Gamma.be, myShopi','gamma'],['hubo',3,null,null,1,'myShopi'],['mrbrico',null,null,null,2,'myShopi'],['mm',null,null,null,null,'myShopi','campaigns'],
+ ['krefel',null,null,null,null,'—','uncCamp'],['vdb',null,null,null,null,'—','uncCamp'],['ikea',null,null,null,null,'—','ikea'],['jysk',null,null,null,null,'myShopi'],
+ ['kwantum',null,null,null,2,'myShopi'],['leenbakker',null,null,null,2,'myShopi','leenbakker'],['decathlon',null,null,null,null,'—','unc'],['asa',null,null,null,null,'—','unc'],
+ ['tomco',null,null,null,null,'—','unc'],['maxizoo',null,null,null,null,'—','maxizoo']
+];
+const NOTES={
+ okay:{nl:'Online op dinsdag',fr:'En ligne le mardi',en:'Online on Tuesdays',bg:'Публикува се във вторник'},
+ bioplanet:{nl:'Onbevestigd – volgt meestal het ritme van Colruyt Group',fr:'Non confirmé – suit en général le rythme de Colruyt Group',en:'Unconfirmed – usually follows the Colruyt Group rhythm',bg:'Непотвърдено – обикновено следва ритъма на Colruyt Group'},
+ spar:{nl:'Dag onbevestigd',fr:'Jour non confirmé',en:'Day unconfirmed',bg:'Денят е непотвърден'},
+ delhaize:{nl:'Sommige promo’s gelden 2 weken. Preview via WhatsApp elke maandag. AD/Proxy Delhaize meestal dezelfde folder; Shop & Go een kleinere selectie',fr:'Certaines promos valent 2 semaines. Aperçu via WhatsApp chaque lundi. AD/Proxy Delhaize : en général le même folder ; Shop & Go : sélection réduite',en:'Some promotions last 2 weeks. WhatsApp preview every Monday. AD/Proxy Delhaize usually share the flyer; Shop & Go has a smaller selection',bg:'Някои промоции важат 2 седмици. Преглед в WhatsApp всеки понеделник. AD/Proxy Delhaize обикновено със същата брошура; Shop & Go – по-малка селекция'},
+ carrefour:{nl:'Hyper: 1–2 weken; Market: 1 week; Express: 2 weken. Folder van volgende week online vanaf vrijdag. Wordt niet automatisch verzameld (robots.txt)',fr:'Hyper : 1–2 semaines ; Market : 1 semaine ; Express : 2 semaines. Folder de la semaine suivante en ligne dès vendredi. Non collecté automatiquement (robots.txt)',en:'Hyper: 1–2 weeks; Market: 1 week; Express: 2 weeks. Next week’s flyer online from Friday. Not collected automatically (robots.txt)',bg:'Hyper: 1–2 седм.; Market: 1 седм.; Express: 2 седм. Следващата седмица – онлайн от петък. Не се събира автоматично (robots.txt)'},
+ ah:{nl:'Online vanaf vrijdag; aparte weekendfolder',fr:'En ligne dès vendredi ; folder week-end séparé',en:'Online from Friday; separate weekend flyer',bg:'Онлайн от петък; отделна уикенд брошура'},
+ jumbo:{nl:'Online vanaf zondag',fr:'En ligne dès dimanche',en:'Online from Sunday',bg:'Онлайн от неделя'},
+ inter:{nl:'Nieuwe folder online zaterdagochtend',fr:'Nouveau folder en ligne le samedi matin',en:'New flyer online Saturday morning',bg:'Нова брошура онлайн в събота сутрин'},
+ aldi:{nl:'Ma: vers; wo: non-food/seizoen; vr: merken; za: mode/huishouden. Online op zaterdag',fr:'Lun : frais ; mer : non-alimentaire/saison ; ven : marques ; sam : mode/maison. En ligne le samedi',en:'Mon: fresh; Wed: non-food/seasonal; Fri: brands; Sat: fashion/home. Online on Saturday',bg:'Пн: пресни; ср: нехранителни/сезонни; пт: марки; сб: мода/дом. Публикува се в събота'},
+ lidl:{nl:'Sinds maart 2026: vers ma–za; eigen merken & non-food wo–di; mode vr–do. Online vrijdagmiddag',fr:'Depuis mars 2026 : frais lun–sam ; marques propres & non-alimentaire mer–mar ; mode ven–jeu. En ligne le vendredi après-midi',en:'Since March 2026: fresh Mon–Sat; own brands & non-food Wed–Tue; fashion Fri–Thu. Online Friday afternoon',bg:'От март 2026: пресни пн–сб; собствени марки и non-food ср–вт; мода пт–чт. Излиза в петък следобед'},
+ zeeman:{nl:'Online vanaf vrijdag',fr:'En ligne dès vendredi',en:'Online from Friday',bg:'Онлайн от петък'},
+ wibra:{nl:'Bijna elke week een nieuwe folder',fr:'Nouveau folder presque chaque semaine',en:'New flyer almost every week',bg:'Почти всяка седмица нова брошура'},
+ kruidvat:{nl:'Online op vrijdag; exacte geldigheid in BE onbevestigd',fr:'En ligne le vendredi ; validité exacte en BE non confirmée',en:'Online on Friday; exact validity in BE unconfirmed',bg:'Онлайн в петък; точната валидност в БЕ е непотвърдена'},
+ unc:{nl:'Onbevestigd',fr:'Non confirmé',en:'Unconfirmed',bg:'Непотвърдено'},
+ brico:{nl:'„Deal van de week” ma–zo + folders van ~2–3 weken',fr:'« Deal de la semaine » lun–dim + folders de ~2–3 semaines',en:'“Deal of the week” Mon–Sun + flyers of ~2–3 weeks',bg:'„Deal van de week“ пн–нд + брошури за ~2–3 седмици'},
+ bricoplanit:{nl:'Gedeelde folders met Brico + eigen (bv. „Braderie”)',fr:'Folders communs avec Brico + propres (ex. « Braderie »)',en:'Shared flyers with Brico + its own (e.g. “Braderie”)',bg:'Общи брошури с Brico + собствени (напр. „Braderie“)'},
+ gamma:{nl:'Online vanaf zondag',fr:'En ligne dès dimanche',en:'Online from Sunday',bg:'Онлайн от неделя'},
+ campaigns:{nl:'Campagnes (Black Friday, seizoen)',fr:'Campagnes (Black Friday, saison)',en:'Campaigns (Black Friday, seasonal)',bg:'Кампании (Black Friday, сезонни)'},
+ uncCamp:{nl:'Onbevestigd – campagnes',fr:'Non confirmé – campagnes',en:'Unconfirmed – campaigns',bg:'Непотвърдено – кампании'},
+ ikea:{nl:'Geen weekfolder; papieren catalogus gestopt in 2021',fr:'Pas de folder hebdomadaire ; catalogue papier arrêté en 2021',en:'No weekly flyer; paper catalogue discontinued in 2021',bg:'Няма седмична брошура; хартиеният каталог е спрян през 2021'},
+ leenbakker:{nl:'+ extra flyers',fr:'+ flyers supplémentaires',en:'+ extra leaflets',bg:'+ допълнителни флаери'},
+ maxizoo:{nl:'Onbevestigd voor BE (in NL start op maandag)',fr:'Non confirmé pour la BE (aux Pays-Bas : début le lundi)',en:'Unconfirmed for BE (in NL starts on Monday)',bg:'Непотвърдено за БЕ (в НЛ стартира в понеделник)'}
+};
+
+// ---------- Catalogus: [nl, fr, en, bg, zoekterm, categorie, basisprijs, kleur] ----------
+const CAT=[
+ ['Volle melk 1 l','Lait entier 1 l','Whole milk 1 l','Пълномаслено мляко 1 л','volle melk 1l','food',1.15,'#4aa3df'],
+ ['Halfvolle melk 1 l','Lait demi-écrémé 1 l','Semi-skimmed milk 1 l','Полуобезмаслено мляко 1 л','halfvolle melk 1l','food',1.05,'#4aa3df'],
+ ['Eieren 12 st.','Œufs x12','Eggs x12','Яйца 12 бр.','eieren 12','food',3.6,'#d9a441'],
+ ['Boter 250 g','Beurre 250 g','Butter 250 g','Масло 250 г','boter 250g','food',2.9,'#e8c33a'],
+ ['Gouda kaas 500 g','Fromage gouda 500 g','Gouda cheese 500 g','Сирене Гауда 500 г','gouda kaas','food',5.4,'#e8b500'],
+ ['Yoghurt natuur 1 kg','Yaourt nature 1 kg','Plain yoghurt 1 kg','Кисело мляко 1 кг','yoghurt natuur 1kg','food',1.9,'#6cb4e4'],
+ ['Wit brood 800 g','Pain blanc 800 g','White bread 800 g','Хляб (бял) 800 г','wit brood','food',2.2,'#c48a4a'],
+ ['Bananen 1 kg','Bananes 1 kg','Bananas 1 kg','Банани 1 кг','bananen','food',1.75,'#e6c400'],
+ ['Appels Jonagold 1 kg','Pommes Jonagold 1 kg','Jonagold apples 1 kg','Ябълки Jonagold 1 кг','appels jonagold','food',2.3,'#c0392b'],
+ ['Aardappelen 2,5 kg','Pommes de terre 2,5 kg','Potatoes 2.5 kg','Картофи 2,5 кг','aardappelen 2.5kg','food',3.2,'#a0783c'],
+ ['Tomaten 1 kg','Tomates 1 kg','Tomatoes 1 kg','Домати 1 кг','tomaten','food',3.1,'#d63a2a'],
+ ['Kipfilet 1 kg','Filet de poulet 1 kg','Chicken breast 1 kg','Пилешко филе 1 кг','kipfilet','food',10.9,'#e59866'],
+ ['Gehakt varken-kalf 500 g','Haché porc-veau 500 g','Pork & veal mince 500 g','Кайма (смесена) 500 г','gehakt varken kalf','food',4.9,'#b03a2e'],
+ ['Spaghetti 500 g','Spaghetti 500 g','Spaghetti 500 g','Спагети 500 г','spaghetti 500g','food',1.3,'#d4ac0d'],
+ ['Rijst 1 kg','Riz 1 kg','Rice 1 kg','Ориз 1 кг','rijst 1kg','food',2.4,'#bfbfbf'],
+ ['Olijfolie extra vierge 1 l','Huile d’olive extra vierge 1 l','Extra virgin olive oil 1 l','Зехтин 1 л','olijfolie extra vierge 1l','food',9.5,'#7d8c1f'],
+ ['Suiker 1 kg','Sucre 1 kg','Sugar 1 kg','Захар 1 кг','suiker 1kg','food',1.6,'#d0d3d4'],
+ ['Bloem 1 kg','Farine 1 kg','Flour 1 kg','Брашно 1 кг','bloem 1kg','food',1.2,'#e5e5e5'],
+ ['Koffiebonen 1 kg','Café en grains 1 kg','Coffee beans 1 kg','Кафе на зърна 1 кг','koffiebonen 1kg','food',13.5,'#6e4b2a'],
+ ['Gemalen koffie 500 g','Café moulu 500 g','Ground coffee 500 g','Мляно кафе 500 г','gemalen koffie 500g','food',6.2,'#6e4b2a'],
+ ['Coca-Cola 1,5 l','Coca-Cola 1,5 l','Coca-Cola 1.5 l','Coca-Cola 1,5 л','coca-cola 1.5l','food',2.35,'#e60012'],
+ ['Bronwater 6×1,5 l','Eau de source 6×1,5 l','Spring water 6×1.5 l','Минерална вода 6×1,5 л','bronwater 6x1.5l','food',3.9,'#7fb3d5'],
+ ['Jupiler 24×25 cl','Jupiler 24×25 cl','Jupiler 24×25 cl','Бира Jupiler 24×25 cl','jupiler 24x25cl','food',15.9,'#c0392b'],
+ ['Sinaasappelsap 1 l','Jus d’orange 1 l','Orange juice 1 l','Портокалов сок 1 л','sinaasappelsap 1l','food',2.6,'#f39c12'],
+ ['Côte d’Or chocolade 200 g','Chocolat Côte d’Or 200 g','Côte d’Or chocolate 200 g','Шоколад Côte d’Or 200 г','cote d or chocolade','food',3.5,'#5b3a1e'],
+ ['Chips paprika 200 g','Chips paprika 200 g','Paprika crisps 200 g','Чипс 200 г','chips paprika','food',2.3,'#e67e22'],
+ ['Heinz ketchup 500 ml','Ketchup Heinz 500 ml','Heinz ketchup 500 ml','Кетчуп Heinz 500 мл','heinz ketchup','food',3.2,'#c0392b'],
+ ['Mayonaise 500 ml','Mayonnaise 500 ml','Mayonnaise 500 ml','Майонеза 500 мл','mayonaise','food',2.9,'#f5e6a8'],
+ ['Toiletpapier 12 rollen','Papier toilette 12 rouleaux','Toilet paper 12 rolls','Тоалетна хартия 12 ролки','toiletpapier 12','home',6.5,'#95a5a6'],
+ ['Waspoeder 40 wasbeurten','Lessive 40 lavages','Washing powder 40 washes','Прах за пране 40 пр.','waspoeder 40','home',11.9,'#2e86c1'],
+ ['Afwasmiddel 500 ml','Liquide vaisselle 500 ml','Washing-up liquid 500 ml','Препарат за съдове 500 мл','afwasmiddel dreft','home',2.6,'#28b463'],
+ ['Keukenrol 4 st.','Essuie-tout x4','Kitchen roll x4','Кухненска ролка 4 бр.','keukenrol','home',3.8,'#aab7b8'],
+ ['Tandpasta 75 ml','Dentifrice 75 ml','Toothpaste 75 ml','Паста за зъби 75 мл','tandpasta colgate','drug',2.4,'#2874a6'],
+ ['Shampoo 300 ml','Shampooing 300 ml','Shampoo 300 ml','Шампоан 300 мл','shampoo','drug',3.6,'#8e44ad'],
+ ['Deodorant 150 ml','Déodorant 150 ml','Deodorant 150 ml','Дезодорант 150 мл','deodorant spray','drug',3.9,'#5dade2'],
+ ['Luiers (pak)','Couches (paquet)','Nappies (pack)','Пелени (пакет)','pampers luiers','drug',14.9,'#48c9b0'],
+ ['Kattenvoer 12×85 g','Nourriture chat 12×85 g','Cat food 12×85 g','Храна за котки 12×85 г','kattenvoer natvoer','pet',5.9,'#af601a'],
+ ['Hondenvoer 3 kg','Croquettes chien 3 kg','Dog food 3 kg','Храна за кучета 3 кг','hondenvoer droog','pet',11.5,'#935116']
+];
+const LI={nl:0,fr:1,en:2,bg:3};
+const catName=i=>CAT[i][LI[S.lang]];
+const nm=it=>(it.id[0]==='c'&&!it.renamed&&CAT[+it.id.slice(1)])?catName(+it.id.slice(1)):it.name;
+const catItem=i=>{const c=CAT[i];return {id:'c'+i,name:c[0],q:c[4],cat:c[5],base:c[6],col:c[7],n:1}};
+if(!S.items.length)S.items=[0,2,6,7,18,20,28,32].map(catItem);
+
+const hash=s=>{let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)/4294967295};
+function samplePrices(p){
+ const out={},key=p.q||p.name;
+ for(const c of CH){
+  let ok=c.food&&(p.cat!=='pet'||hash(key+c.id)>.3);
+  if((p.cat==='drug'||p.cat==='home')&&(c.drug||c.id==='action'))ok=true;
+  if(p.cat==='pet'&&c.pet)ok=true;
+  if(c.id==='bioplanet'&&!['food','drug'].includes(p.cat))ok=false;
+  if(!ok)continue;
+  let price=p.base*(c.f||1)*(0.94+hash(key+'|'+c.id)*0.12),promo=null;
+  if(hash(c.id+'#'+key)>.86){const half=hash(key+c.id+'x')>.5;promo=half?'-30%':t('promo2nd');price*=half?0.7:0.75}
+  out[c.id]={p:Math.round(price*100)/100,promo};
+ }
+ return out;
+}
+
+// ---------- Echte aanbiedingen van de server ----------
+const LIVE={on:false,data:{},chains:[],status:[],state:'connecting',last:null};
+const apiBase=()=>S.api||(location.protocol.startsWith('http')?location.origin:'http://localhost:8000');
+const todayISO=new Date().toISOString().slice(0,10);
+function liveOf(it){
+ const per=LIVE.data[it.id]||{},out={};
+ for(const ch in per){const c=per[ch].find(o=>o.price!=null)||per[ch][0];if(!c)continue;
+  out[ch]={p:c.price,promo:c.promo,live:1,name:c.name,img:c.image,url:c.url,note:c.note,from:c.valid_from,to:c.valid_to,ext:c.ext_id}}
+ return out;
+}
+function renderSrc(){
+ const st=document.getElementById('src');
+ const m={connecting:['',t('connecting')],ok:['ok',t('liveOk',{n:LIVE.chains.length,d:LIVE.last?new Date(LIVE.last).toLocaleString(LOC[S.lang],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''})],empty:['warn',t('liveEmpty')],offline:['warn',t('offline')]}[LIVE.state];
+ st.className='src '+m[0];st.textContent=m[1];
+}
+async function loadStatic(){
+ // Статична версия (GitHub Pages): офертите са в data/offers.json, разпознаването става в браузъра.
+ const r=await fetch('data/offers.json',{cache:'no-cache'});if(!r.ok)throw new Error('no static data');
+ const j=await r.json();
+ LIVE.status=j.chains||[];LIVE.chains=LIVE.status.filter(c=>c.n).map(c=>c.chain);
+ const offers=(j.offers||[]).filter(o=>LIVE.chains.includes(o.chain)&&(!o.valid_to||o.valid_to>=todayISO));
+ LIVE.data=Object.fromEntries(S.items.map(it=>[it.id,FWMatch.bestPerChain(it.q||it.name,offers,new Set(it.exclude||[]))]));
+ LIVE.on=LIVE.chains.length>0;LIVE.state=LIVE.on?'ok':'empty';
+ LIVE.last=LIVE.status.map(c=>c.finished_at).filter(Boolean).sort().pop();
+}
+async function loadLive(){
+ try{
+  const ctl=new AbortController();setTimeout(()=>ctl.abort(),4000);
+  const s=await (await fetch(apiBase()+'/api/status',{signal:ctl.signal})).json();
+  LIVE.status=s.chains||[];LIVE.chains=LIVE.status.filter(c=>c.ok&&c.n).map(c=>c.chain);
+  if(!LIVE.chains.length){LIVE.on=false;LIVE.state='empty'}
+  else{
+   const r=await fetch(apiBase()+'/api/compare',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({items:S.items.map(it=>({id:it.id,q:it.q||it.name,exclude:it.exclude||[]})),chains:LIVE.chains})});
+   LIVE.data=await r.json();LIVE.on=true;LIVE.state='ok';
+   LIVE.last=LIVE.status.map(c=>c.finished_at).filter(Boolean).sort().pop();
+  }
+ }catch(e){try{await loadStatic()}catch(e2){LIVE.on=false;LIVE.state='offline'}}
+ renderSrc();renderList();if(document.getElementById('cmp').classList.contains('on'))renderCmp();
+}
+const basePrices=it=>LIVE.on?liveOf(it):(it.custom?{}:samplePrices(it));
+function pricesOf(it){
+ const base=basePrices(it),o=S.over[it.id]||{};
+ for(const k in o){if(o[k]===null)delete base[k];else base[k]={p:o[k].p,promo:o[k].promo||null,own:1}}
+ return base;
+}
+const activeStores=()=>{const a=S.stores||CH.filter(c=>c.food||c.drug).map(c=>c.id).filter(id=>!['spar','bioplanet','di'].includes(id));
+ return LIVE.on?[...new Set([...a.filter(id=>LIVE.chains.includes(id)),...LIVE.chains.filter(()=>!S.stores)])]:a};
+
+// ---------- Taal toepassen ----------
+function applyLang(){
+ document.documentElement.lang=S.lang;
+ document.title=`${t('title1')} BE – ${t('title2')}`;
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+ document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
+ document.getElementById('lang').value=S.lang;
+ renderSrc();renderList();renderFold();
+ if(document.getElementById('cmp').classList.contains('on'))renderCmp();
+ if(center)loadShops(...center);
+}
+document.getElementById('lang').addEventListener('change',e=>{S.lang=e.target.value;save();applyLang()});
+
+// ---------- Tabbladen ----------
+const tabs=document.getElementById('tabs');
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.tab));
+ if(b.dataset.tab==='cmp')renderCmp();if(b.dataset.tab==='map')initMap();});
+
+// ---------- Foto's (Open Food Facts) ----------
+const pending={};
+async function loadImg(it){
+ if(S.imgs[it.id]!==undefined||pending[it.id])return;
+ pending[it.id]=1;
+ try{
+  const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&json=1&page_size=5&fields=image_front_small_url,image_small_url&search_terms='+encodeURIComponent(it.q||it.name));
+  const j=await r.json();const p=(j.products||[]).find(p=>p.image_front_small_url||p.image_small_url);
+  S.imgs[it.id]=p?(p.image_front_small_url||p.image_small_url):'';
+ }catch(e){S.imgs[it.id]=''}
+ save();renderList();
+}
+function imgHtml(it){
+ let u=S.imgs[it.id];
+ if(!u&&LIVE.on)u=Object.values(liveOf(it)).map(x=>x.img).find(Boolean);
+ const ini=`<b style="background:${esc(it.col||'#888')}">${esc(nm(it)[0])}</b>`;
+ return u?`<div class="img"><img src="${esc(u)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${esc(nm(it)[0])}',style:'background:${esc(it.col||'#888')}'}))"></div>`:`<div class="img">${ini}</div>`;
+}
+
+// ---------- Lijst ----------
+function best(it){
+ const P=pricesOf(it),act=new Set(activeStores());let b=null;
+ for(const k in P){if(!act.has(k)||P[k].p==null)continue;if(!b||P[k].p<b.p)b={id:k,...P[k]}}
+ if(!b)for(const k in P){if(act.has(k)&&P[k].promo){b={id:k,...P[k]};break}}
+ return b;
+}
+function renderList(){
+ const el=document.getElementById('mylist');
+ if(!S.items.length){el.innerHTML=`<div class="empty">${esc(t('emptyList'))}</div>`;return}
+ el.innerHTML=S.items.map((it,i)=>{const b=best(it),c=b&&CHM[b.id];
+  return `<div class="card">${imgHtml(it)}<div style="flex:1">
+   <h3>${esc(nm(it))}</h3>
+   <div class="best">${b?`${esc(t('cheapest'))} <span class="pill" style="background:${c.c}">${esc(c.n)}</span> <b>${eur(b.p)}</b>${b.promo?` <span class="promo">${esc(b.promo)}</span>`:''}`:`<span class="note">${esc(LIVE.on?t('noPromo'):t('noPrices'))}</span>`}</div>
+   ${b&&b.live?`<div class="note" style="margin:2px 0 0;font-size:13px">${b.url?`<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.name)}</a>`:esc(b.name)}${b.to?` · ${esc(t('until'))} ${dm(b.to)}`:''}${b.from&&b.from>todayISO?` · <b>${esc(t('from'))} ${dm(b.from)}</b>`:''}${b.note?` · ${esc(noteTxt(b.note))}`:''}</div>`:''}
+   <div class="qty"><button data-a="m" data-i="${i}" aria-label="${esc(t('less'))}">−</button><b style="min-width:24px;text-align:center">${it.n}</b><button data-a="p" data-i="${i}" aria-label="${esc(t('more'))}">+</button>
+   <button class="btn ghost" style="min-height:36px;padding:4px 10px;margin-left:6px" data-a="e" data-i="${i}">${esc(t('details'))}</button></div>
+  </div><button class="x" data-a="d" data-i="${i}" aria-label="${esc(t('remove'))}">×</button></div>`}).join('');
+ S.items.forEach(loadImg);
+}
+document.getElementById('mylist').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.dataset.i,it=S.items[i];
+ if(b.dataset.a==='p')it.n++;if(b.dataset.a==='m')it.n=Math.max(1,it.n-1);if(b.dataset.a==='d'){S.items.splice(i,1);liveSoon()}
+ if(b.dataset.a==='e')return editItem(i);save();renderList();});
+
+const q=document.getElementById('q'),sug=document.getElementById('sug');
+q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();if(!v){sug.style.display='none';return}
+ const res=CAT.map((c,i)=>({c,i})).filter(({c})=>c.slice(0,5).join(' ').toLowerCase().includes(v)).slice(0,10);
+ sug.innerHTML=res.map(({c,i})=>`<div data-i="${i}">${esc(catName(i))} <span class="note">· ${esc(c[4])}</span></div>`).join('')||`<div class="note">${esc(t('notInCat'))}</div>`;
+ sug.style.display='block';});
+sug.addEventListener('click',e=>{const d=e.target.closest('div[data-i]');if(!d)return;const i=+d.dataset.i,id='c'+i;
+ const ex=S.items.find(x=>x.id===id);if(ex)ex.n++;else S.items.push(catItem(i));
+ q.value='';sug.style.display='none';save();renderList();liveSoon();});
+document.getElementById('addCustom').onclick=()=>{const v=q.value.trim();if(!v){q.focus();return}
+ S.items.push({id:'u'+Date.now(),name:v,q:v,cat:'food',custom:1,col:'#5b6370',n:1});q.value='';sug.style.display='none';save();renderList();liveSoon();editItem(S.items.length-1);};
+
+// ---------- Dialoog ----------
+const dlg=document.getElementById('dlg'),dform=document.getElementById('dform');
+function candHtml(it){
+ const per=LIVE.data[it.id]||{},ex=new Set(it.exclude||[]);
+ const rows=Object.entries(per).flatMap(([ch,l])=>l.map(o=>{const k=ch+':'+o.ext_id;
+  return `<label class="cand"><input type="checkbox" data-ex="${esc(k)}" ${ex.has(k)?'checked':''} style="min-height:auto">${o.image?`<img src="${esc(o.image)}" alt="">`:''}<span><b>${esc(CHM[ch]?.n||ch)}</b> · ${esc(o.name)} ${o.unit?`<span class="note">${esc(o.unit)}</span>`:''} — ${eur(o.price)}${o.promo?` <span class="promo">${esc(o.promo)}</span>`:''}</span></label>`}));
+ const exOnly=[...ex].filter(k=>!Object.entries(per).some(([ch,l])=>l.some(o=>ch+':'+o.ext_id===k)));
+ return `<h3 style="margin:14px 0 4px">${esc(t('found'))}</h3><p class="note" style="margin:0">${esc(t('foundNote'))}</p>
+  ${rows.length?`<div style="margin-top:6px">${rows.join('')}</div>`:`<p class="note">${esc(t('nothing'))}</p>`}
+  ${exOnly.length?`<p class="note">${esc(t('excluded',{n:exOnly.length}))} <button class="btn ghost" type="button" id="unex" style="min-height:32px;padding:2px 8px">${esc(t('undo'))}</button></p>`:''}`;
+}
+dform.addEventListener('click',e=>{if(e.target.id==='unex'){const it=S.items.find(x=>dform.dataset.id===x.id);if(it){it.exclude=[];save();dlg.close();loadLive()}}});
+function editItem(i){
+ const it=S.items[i],P=pricesOf(it);dform.dataset.id=it.id;
+ const rows=CH.filter(c=>c.food||c.drug||c.pet||c.nf).map(c=>{const v=P[c.id];
+  return `<div class="pr"><label for="pp_${c.id}"><span class="dot" style="background:${c.c}"></span>${esc(c.n)}</label>
+   <input id="pp_${c.id}" inputmode="decimal" placeholder="—" value="${v&&v.p!=null?v.p.toFixed(2):''}">
+   <input id="pm_${c.id}" placeholder="${esc(t('promoPh'))}" value="${v&&v.promo?esc(v.promo):''}"></div>`}).join('');
+ dform.innerHTML=`<h2>${esc(nm(it))}</h2>
+  <p class="note">${esc(LIVE.on?t('dlgLive'):it.custom?t('dlgCustom'):t('dlgSample'))}</p>
+  <label>${esc(t('name'))}<br><input id="pn" value="${esc(nm(it))}" style="width:100%"></label>
+  <label style="display:block;margin-top:8px">${esc(t('queryL'))}<br><input id="pq" value="${esc(it.q||'')}" style="width:100%"></label>
+  <label style="display:block;margin-top:8px">${esc(t('imgL'))}<br><input id="pimg" value="${esc(S.imgs[it.id]||'')}" style="width:100%"></label>
+  ${LIVE.on?candHtml(it):''}
+  <h3 style="margin:14px 0 4px">${esc(t('pricesH'))}</h3><p class="note" style="margin:0">${esc(t('pricesNote'))}</p>
+  <div style="margin-top:8px">${rows}</div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end">
+   ${it.custom||LIVE.on?'':`<button class="btn ghost" value="reset">${esc(t('resetSample'))}</button>`}
+   <button class="btn ghost" value="cancel">${esc(t('cancel'))}</button><button class="btn" value="ok" id="pok">${esc(t('save'))}</button></div>`;
+ dform.onsubmit=ev=>{
+  const v=ev.submitter&&ev.submitter.value;
+  if(v==='reset')delete S.over[it.id];
+  if(v==='ok'){
+   const newName=document.getElementById('pn').value.trim();
+   if(newName&&newName!==nm(it)){it.name=newName;it.renamed=1}
+   const nq=document.getElementById('pq').value.trim(),qChanged=nq!==(it.q||'');it.q=nq||it.name;
+   const ex=[...dform.querySelectorAll('input[data-ex]')];
+   if(ex.length){const keep=new Set((it.exclude||[]).filter(k=>!ex.some(e=>e.dataset.ex===k)));ex.forEach(e=>{if(e.checked)keep.add(e.dataset.ex)});it.exclude=[...keep]}
+   const u=document.getElementById('pimg').value.trim();if(u!==(S.imgs[it.id]||'')){if(u)S.imgs[it.id]=u;else delete S.imgs[it.id]}
+   const base=basePrices(it),o={};
+   CH.forEach(c=>{const pe=document.getElementById('pp_'+c.id);if(!pe)return;
+    const val=parseFloat(pe.value.replace(',','.')),pm=document.getElementById('pm_'+c.id).value.trim()||null,b=base[c.id];
+    if(isNaN(val)){if(b&&b.p!=null)o[c.id]=null;return}
+    if(!b||Math.abs(b.p-val)>.004||(b.promo||null)!==pm)o[c.id]={p:val,promo:pm};});
+   S.over[it.id]=o;
+   if(qChanged||ex.length){save();loadLive()}
+  }
+  save();renderList();renderCmp();
+ };
+ dlg.showModal();
+}
+
+// ---------- Vergelijking ----------
+function renderCmp(){
+ const act=activeStores();
+ document.getElementById('storeFilter').innerHTML=CH.filter(c=>LIVE.on?LIVE.chains.includes(c.id):(c.food||c.drug)).map(c=>`<label><input type="checkbox" data-s="${c.id}" ${act.includes(c.id)?'checked':''} style="min-height:auto"><span class="dot" style="background:${c.c}"></span>${esc(c.n)}</label>`).join('');
+ const items=S.items,n=items.length;
+ document.getElementById('cmpnote').textContent=n?t('cmpNote',{n})+(LIVE.on?t('cmpLive'):t('cmpSample')):t('cmpEmpty');
+ if(!n){['hero','totals','ptable'].forEach(id=>document.getElementById(id).innerHTML='');return}
+ const PP=items.map(pricesOf);
+ const tot=act.map(id=>{let s=0,have=0;items.forEach((it,i)=>{const p=PP[i][id];if(p&&p.p!=null){s+=p.p*it.n;have++}});return{id,s,have}}).filter(x=>x.have);
+ const full=tot.filter(x=>x.have===n).sort((a,b)=>a.s-b.s);
+ let split=0,missing=0;const per={};
+ items.forEach((it,i)=>{let b=null;for(const id of act){const p=PP[i][id];if(p&&p.p!=null&&(!b||p.p<b.p))b={id,p:p.p}}
+  if(b){split+=b.p*it.n;(per[b.id]=per[b.id]||[]).push(nm(it))}else missing++});
+ const one=full[0],most=[...tot].sort((a,b)=>(b.have-a.have)||(a.s-b.s))[0];
+ const pill=id=>`<span class="pill" style="background:${CHM[id].c}">${esc(CHM[id].n)}</span>`;
+ document.getElementById('hero').innerHTML=`
+  ${one?`<div class="stat"><div class="k">${esc(t('oneStore'))}</div><div class="n">${eur(one.s)}</div><div>${pill(one.id)} ${esc(t('hasAll',{n}))}</div></div>`:
+  `<div class="stat"><div class="k">${esc(LIVE.on?t('mostPromo'):t('noneAll'))}</div><div class="n">${most?eur(most.s):'—'}</div><div>${most?`${pill(most.id)} ${esc(t('xOfN',{a:most.have,n}))}`:''}</div></div>`}
+  <div class="stat"><div class="k">${esc(t('split'))}</div><div class="n">${eur(split)}</div><div>${esc(t('stores',{n:Object.keys(per).length}))}${one?` · ${esc(t('saving',{v:eur(one.s-split)}))}`:''}${missing?` · ${esc(t('noPrice',{n:missing}))}`:''}</div></div>
+  <div class="stat"><div class="k">${esc(t('route'))}</div><div style="font-size:14px;margin-top:4px">${Object.entries(per).map(([id,l])=>`<div><span class="dot" style="background:${CHM[id].c}"></span><b>${esc(CHM[id].n)}</b>: ${l.map(esc).join(', ')}</div>`).join('')}</div></div>`;
+ const max=Math.max(1e-9,...tot.map(x=>x.s));
+ document.getElementById('totals').innerHTML=tot.sort((a,b)=>(b.have-a.have)||(a.s-b.s)).map(x=>`<div class="bar"><div><span class="dot" style="background:${CHM[x.id].c}"></span>${esc(CHM[x.id].n)}</div>
+  <div class="t"><i style="width:${(x.s/max*100).toFixed(1)}%;background:${CHM[x.id].c}"></i></div><div class="v">${eur(x.s)}<br><small>${x.have}/${n} ${esc(t('prod'))}</small></div></div>`).join('');
+ const cols=act.filter(id=>PP.some(P=>P[id]));
+ document.getElementById('ptable').innerHTML=`<thead><tr><th>${esc(t('thProduct'))}</th><th>${esc(t('thQty'))}</th>${cols.map(id=>`<th class="num">${esc(CHM[id].n)}</th>`).join('')}</tr></thead><tbody>`+
+  items.map((it,i)=>{const P=PP[i],m=Math.min(...cols.map(id=>P[id]&&P[id].p!=null?P[id].p:1e9));
+   return `<tr><td>${esc(nm(it))}</td><td class="num">${it.n}</td>${cols.map(id=>{const p=P[id];return `<td class="num ${p&&p.p===m?'cheap':''}" title="${p&&p.name?esc(p.name):''}">${p?eur(p.p):'—'}${p&&p.from&&p.from>todayISO?`<br><small class="note">${esc(t('from'))} ${dm(p.from)}</small>`:''}${p&&p.promo?`<br><span class="promo">${esc(p.promo)}</span>`:''}${p&&p.own?`<br><small class="note">${esc(t('own'))}</small>`:''}</td>`}).join('')}</tr>`}).join('')+'</tbody>';
+}
+document.getElementById('storeFilter').addEventListener('change',e=>{const id=e.target.dataset.s;if(!id)return;
+ const a=new Set(activeStores());e.target.checked?a.add(id):a.delete(id);S.stores=[...a];save();renderCmp();renderList();});
+
+// ---------- Kaart ----------
+let map,layer,center;
+function initMap(){
+ if(map){setTimeout(()=>map.invalidateSize(),50);return}
+ if(!window.L){msg(t('mapFail'));return}
+ map=L.map('map').setView([50.85,4.35],8);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+ layer=L.layerGroup().addTo(map);
+}
+const msg=s=>document.getElementById('mapmsg').textContent=s;
+document.getElementById('geo').onclick=()=>{initMap();if(!navigator.geolocation)return msg(t('noGeo'));
+ msg(t('locating'));navigator.geolocation.getCurrentPosition(p=>loadShops(p.coords.latitude,p.coords.longitude),()=>msg(t('geoDenied')),{timeout:10000});};
+async function findPlace(){initMap();const v=document.getElementById('place').value.trim();if(!v)return;msg(t('searching',{v}));
+ try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=be&accept-language=${S.lang}&q=`+encodeURIComponent(v));const j=await r.json();
+  if(!j.length)return msg(t('notFound'));loadShops(+j[0].lat,+j[0].lon);}catch(e){msg(t('placeErr'))}}
+document.getElementById('find').onclick=findPlace;
+document.getElementById('place').addEventListener('keydown',e=>{if(e.key==='Enter')findPlace()});
+document.getElementById('rad').onchange=()=>center&&loadShops(...center);
+document.getElementById('onlyList').onchange=()=>center&&loadShops(...center);
+const dist=(a,b,c,d)=>{const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const ORDER=['bricoplanit','mrbrico','bioplanet','okay','spar','delhaize','carrefour','ah','jumbo','inter','aldi','lidl','kruidvat','action','zeeman','wibra','di','brico','gamma','hubo','mm','krefel','vdb','ikea','jysk','kwantum','leenbakker','decathlon','asa','tomco','maxizoo','colruyt'];
+const classify=tg=>ORDER.find(id=>CHM[id].re.test(tg.brand||'')||CHM[id].re.test(tg.name||''))||null;
+let shopCache=null;
+async function loadShops(lat,lon){
+ const R=+document.getElementById('rad').value,key=[lat,lon,R].join();
+ if(!center||center.join()!==[lat,lon].join()||!shopCache||shopCache.key!==key){map.setView([lat,lon],R>5000?12:14)}
+ center=[lat,lon];layer.clearLayers();
+ L.circleMarker([lat,lon],{radius:8,color:'#000',fillColor:'#ffb400',fillOpacity:1}).addTo(layer).bindPopup(t('youHere'));
+ try{
+  if(!shopCache||shopCache.key!==key){
+   msg(t('loadingShops'));
+   const qy=`[out:json][timeout:25];nwr["shop"](around:${R},${lat},${lon});out center tags;`;
+   const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(qy)});
+   shopCache={key,els:(await r.json()).elements};
+  }
+  const only=document.getElementById('onlyList').checked,act=new Set(activeStores());
+  const cheapest={};S.items.forEach(it=>{const b=best(it);if(b)cheapest[b.id]=(cheapest[b.id]||0)+1});
+  const shops=shopCache.els.map(e=>{const id=classify(e.tags||{});if(!id||(only&&!act.has(id)))return null;
+   const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon;return{id,la,lo,d:dist(lat,lon,la,lo),t:e.tags}}).filter(Boolean).sort((a,b)=>a.d-b.d);
+  shops.forEach(s=>{const c=CHM[s.id];
+   L.circleMarker([s.la,s.lo],{radius:cheapest[s.id]?10:7,color:'#fff',weight:2,fillColor:c.c,fillOpacity:.95}).addTo(layer)
+    .bindPopup(`<b>${esc(s.t.name||c.n)}</b><br>${esc([s.t['addr:street'],s.t['addr:housenumber'],s.t['addr:city']].filter(Boolean).join(' '))}<br>${s.d.toFixed(1)} km${cheapest[s.id]?`<br>${esc(t('cheapForLong',{n:cheapest[s.id]}))}`:''}${s.t.opening_hours?`<br>${esc(s.t.opening_hours)}`:''}`);});
+  const near={};shops.forEach(s=>{if(!near[s.id])near[s.id]=s});
+  const list=Object.values(near).sort((a,b)=>(cheapest[b.id]||0)-(cheapest[a.id]||0)||a.d-b.d);
+  document.getElementById('maplist').innerHTML=list.length?list.map(s=>`<div><span><span class="dot" style="background:${CHM[s.id].c}"></span><b>${esc(CHM[s.id].n)}</b> · ${esc(s.t.name||'')} ${esc(s.t['addr:street']||'')}${cheapest[s.id]?` <span class="pill" style="background:var(--green)">${esc(t('cheapFor',{n:cheapest[s.id]}))}</span>`:''}</span><span style="white-space:nowrap">${s.d.toFixed(1)} km</span></div>`).join(''):`<div>${esc(t('noShops'))}</div>`;
+  msg(t('shopsMsg',{n:shops.length,r:R/1000}));
+ }catch(e){msg(t('overpassErr'))}
+}
+
+// ---------- Folders ----------
+function renderFold(){
+ const now=new Date(),td=now.getDay();
+ const freq=w=>w===1?t('weekly'):w===2?t('biweekly'):t('irregular');
+ document.getElementById('ftable').innerHTML=`<thead><tr><th>${esc(t('thChain'))}</th><th>${esc(t('thStart'))}</th><th>${esc(t('thValid'))}</th><th>${esc(t('thNext'))}</th><th>${esc(t('thNote'))}</th><th>${esc(t('thSrc'))}</th></tr></thead><tbody>`+
+ FOLD.map(([id,dn,vf,vt,w,src,nk])=>{const c=CHM[id];let nx='—';
+  if(dn!=null){const d=new Date(now);d.setDate(d.getDate()+((dn-td+7)%7));nx=dn===td?`<span class="today">${esc(t('today'))}</span>`:esc(d.toLocaleDateString(LOC[S.lang],{weekday:'short',day:'numeric',month:'short'}))}
+  const val=freq(w)+(vf!=null?`, ${wdName(vf)} → ${wdName(vt)}`:'');
+  const note=nk?NOTES[nk][S.lang]:'';
+  return `<tr><td><span class="dot" style="background:${c.c}"></span><b>${c.url?`<a href="${c.url}" target="_blank" rel="noopener">${esc(c.n)}</a>`:esc(c.n)}</b></td><td>${dn!=null?esc(wdName(dn,'long')):'—'}</td><td>${esc(val)}</td><td>${nx}</td><td>${esc(note)}</td><td class="note">${esc(src)}</td></tr>`}).join('')+'</tbody>';
+}
+
+// ---------- Export / import ----------
+document.getElementById('exp').onclick=async e=>{try{await navigator.clipboard.writeText(JSON.stringify(S,null,1));e.target.textContent=t('copied')}catch(_){e.target.textContent=t('copyFail')}setTimeout(()=>e.target.textContent=t('exp'),2500)};
+document.getElementById('imp').onclick=()=>{dform.innerHTML=`<h2>${esc(t('impH'))}</h2><p class="note">${esc(t('impNote'))}</p><textarea id="ij" style="width:100%;height:200px;font:14px monospace"></textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" value="c">${esc(t('cancel'))}</button><button class="btn" value="ok">${esc(t('impBtn'))}</button></div>`;
+ dform.onsubmit=ev=>{if(ev.submitter?.value!=='ok')return;try{S=Object.assign({items:[],imgs:{},over:{},stores:null,lang:S.lang},JSON.parse(document.getElementById('ij').value));save();applyLang();loadLive()}catch(e){ev.preventDefault();document.getElementById('ij').style.borderColor='red'}};dlg.showModal();};
+document.getElementById('clr').onclick=()=>{S.items=[];save();renderList()};
+
+const apiIn=document.getElementById('apiurl');apiIn.value=S.api||'';
+apiIn.addEventListener('change',()=>{S.api=apiIn.value.trim().replace(/\/$/,'')||undefined;save();loadLive()});
+document.getElementById('reconnect').onclick=loadLive;
+let lt;function liveSoon(){clearTimeout(lt);lt=setTimeout(loadLive,400)}
+applyLang();loadLive();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
