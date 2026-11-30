@@ -52,6 +52,18 @@ input:focus,select:focus,button:focus-visible{outline:3px solid var(--amber);out
 .suggest{border:2px solid var(--line);border-radius:10px;margin-top:6px;max-height:280px;overflow:auto;display:none}
 .suggest div{padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
 .suggest div:hover,.suggest div.act{background:var(--panel)}
+#results{margin-top:12px}
+.res{border:2px solid var(--blue);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.res h3{margin:0 0 4px;font-size:18px}
+.rrow{display:grid;grid-template-columns:110px 48px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.rrow:last-child{border-bottom:0}
+.rrow img{width:48px;height:48px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid var(--line)}
+.rrow .nm{font-size:15px;line-height:1.3}.rrow .nm small{color:var(--mute)}
+.rrow .pr{font-weight:800;font-size:18px;white-space:nowrap;text-align:right}
+.rrow .pr s{font-weight:400;font-size:13px;color:var(--mute);display:block}
+.rrow button{min-height:36px;padding:4px 10px;font-size:14px}
+.rrow.best{background:color-mix(in srgb,var(--green) 12%,transparent);border-radius:8px;padding-inline:6px}
+@media(max-width:600px){.rrow{grid-template-columns:48px minmax(0,1fr) auto}.rrow .ch{grid-column:1/-1}.rrow button{grid-column:1/-1}}
 .totals{display:grid;gap:8px;margin:14px 0}
 .bar{display:grid;grid-template-columns:150px minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:15px}
 .bar .t{height:26px;border-radius:6px;background:var(--panel);overflow:hidden}
@@ -109,6 +121,7 @@ dialog .pr{display:grid;grid-template-columns:1fr 110px 80px;gap:8px;align-items
   <button class="btn" id="addCustom" data-t="addCustom"></button>
  </div>
  <div class="suggest" id="sug"></div>
+ <div id="results"></div>
  <div class="grid" id="mylist"></div>
  <div class="row" style="margin-top:18px">
   <button class="btn ghost" id="exp" data-t="exp"></button>
@@ -160,8 +173,8 @@ dialog .pr{display:grid;grid-template-columns:1fr 110px 80px;gap:8px;align-items
 {
 // ================= Talen / Langues / Languages / Езици =================
 const T={
-nl:{title1:'Folders',title2:'waar is het goedkoopst',tabList:'Mijn lijst',tabCmp:'Vergelijking',tabMap:'Kaart',tabFold:'Wanneer verschijnen de folders',
- listH:'Mijn boodschappenlijst',listNote:'Zoek in de catalogus of voeg je eigen product toe. Foto’s komen van Open Food Facts; je kunt foto en prijzen per product aanpassen.',
+nl:{title1:'Folders',resH:'Prijzen voor „{q}” in de folders',resNote:'{n} aanbiedingen bij {c} ketens · groen = goedkoopst · klik op + om aan je lijst toe te voegen',resNone:'Deze week niet in promotie in de folders van de ketens. Probeer een ander woord (bv. in het Nederlands of Frans).',resMissing:'Niet gevonden bij: {c}',resOffline:'Geen verbinding met de prijsgegevens – probeer later opnieuw.',addBtn:'+ Lijst',title2:'waar is het goedkoopst',tabList:'Mijn lijst',tabCmp:'Vergelijking',tabMap:'Kaart',tabFold:'Wanneer verschijnen de folders',
+ listH:'Mijn boodschappenlijst',listNote:'Typ een product (bv. kaas, cola, koffie) en je ziet meteen de prijzen in de folders van elke winkel. Met „+ Lijst” zet je het op je boodschappenlijst.',
  searchPh:'bv. melk, Coca-Cola, koffie…',addCustom:'+ Toevoegen als eigen product',exp:'Gegevens kopiëren (JSON)',imp:'Gegevens plakken (JSON)',clr:'Lijst leegmaken',server:'Server',reconnect:'Prijzen vernieuwen',
  cmpH:'Vergelijking van je lijst',totH:'Totaal per keten (alleen producten die de keten heeft)',detH:'Details per product',
  mapH:'Winkels in de buurt',mapNote:'Winkelgegevens: OpenStreetMap. Geef toegang tot je locatie of typ een stad/postcode.',geo:'Mijn locatie',placePh:'bv. 1000 Brussel, Gent, Luik',find:'Zoeken',onlyList:'alleen ketens uit de vergelijking',
@@ -182,8 +195,8 @@ nl:{title1:'Folders',title2:'waar is het goedkoopst',tabList:'Mijn lijst',tabCmp
  cheapFor:'goedkoopst voor {n}',cheapForLong:'Goedkoopst voor {n} van je producten',noShops:'Geen winkels gevonden binnen deze straal.',shopsMsg:'{n} winkels binnen {r} km. Grotere punten = ketens waar minstens één product van je lijst het goedkoopst is.',overpassErr:'OpenStreetMap (Overpass) antwoordt niet – probeer het straks opnieuw.',
  thChain:'Keten',thStart:'Nieuwe folder / start',thValid:'Geldigheid',thNext:'Volgende (ong.)',thNote:'Opmerking',thSrc:'Bron',today:'vandaag',weekly:'1 week',biweekly:'2 weken',irregular:'onregelmatig',unconfirmed:'Onbevestigd',
  copied:'Gekopieerd ✓',copyFail:'Kopiëren niet toegestaan',impH:'Gegevens plakken',impNote:'Plak JSON die uit deze app is gekopieerd.',impBtn:'Plakken',promo2nd:'2e aan -50%'},
-fr:{title1:'Folders',title2:'où est-ce le moins cher',tabList:'Ma liste',tabCmp:'Comparaison',tabMap:'Carte',tabFold:'Quand sortent les folders',
- listH:'Ma liste de courses',listNote:'Cherchez dans le catalogue ou ajoutez votre propre produit. Les photos viennent d’Open Food Facts ; vous pouvez modifier la photo et les prix de chaque produit.',
+fr:{title1:'Folders',resH:'Prix pour « {q} » dans les folders',resNote:'{n} offres chez {c} enseignes · vert = le moins cher · cliquez sur + pour l’ajouter à votre liste',resNone:'Pas en promo cette semaine dans les folders. Essayez un autre mot (en néerlandais ou en français).',resMissing:'Introuvable chez : {c}',resOffline:'Pas de connexion aux données de prix – réessayez plus tard.',addBtn:'+ Liste',title2:'où est-ce le moins cher',tabList:'Ma liste',tabCmp:'Comparaison',tabMap:'Carte',tabFold:'Quand sortent les folders',
+ listH:'Ma liste de courses',listNote:'Tapez un produit (ex. fromage, cola, café) et vous voyez tout de suite les prix dans les folders de chaque magasin. « + Liste » l’ajoute à votre liste de courses.',
  searchPh:'ex. lait, Coca-Cola, café…',addCustom:'+ Ajouter comme produit perso',exp:'Copier les données (JSON)',imp:'Coller des données (JSON)',clr:'Vider la liste',server:'Serveur',reconnect:'Actualiser les prix',
  cmpH:'Comparaison de votre liste',totH:'Total par enseigne (uniquement les produits qu’elle propose)',detH:'Détail par produit',
  mapH:'Magasins à proximité',mapNote:'Données des magasins : OpenStreetMap. Autorisez la localisation ou tapez une ville/un code postal.',geo:'Ma position',placePh:'ex. 1000 Bruxelles, Gand, Liège',find:'Chercher',onlyList:'uniquement les enseignes de la comparaison',
@@ -204,8 +217,8 @@ fr:{title1:'Folders',title2:'où est-ce le moins cher',tabList:'Ma liste',tabCmp
  cheapFor:'le moins cher pour {n}',cheapForLong:'Le moins cher pour {n} de vos produits',noShops:'Aucun magasin trouvé dans ce rayon.',shopsMsg:'{n} magasins dans un rayon de {r} km. Les gros points = enseignes où au moins un produit de votre liste est le moins cher.',overpassErr:'OpenStreetMap (Overpass) ne répond pas – réessayez dans un instant.',
  thChain:'Enseigne',thStart:'Nouveau folder / début',thValid:'Validité',thNext:'Prochain (approx.)',thNote:'Remarque',thSrc:'Source',today:'aujourd’hui',weekly:'1 semaine',biweekly:'2 semaines',irregular:'irrégulier',unconfirmed:'Non confirmé',
  copied:'Copié ✓',copyFail:'Copie non autorisée',impH:'Coller des données',impNote:'Collez le JSON copié depuis cette appli.',impBtn:'Coller',promo2nd:'2e à -50%'},
-en:{title1:'Flyers',title2:'where is it cheapest',tabList:'My list',tabCmp:'Comparison',tabMap:'Map',tabFold:'When flyers come out',
- listH:'My shopping list',listNote:'Search the catalogue or add your own product. Photos come from Open Food Facts; you can change the photo and prices of each product.',
+en:{title1:'Flyers',resH:'Prices for “{q}” in the flyers',resNote:'{n} offers at {c} chains · green = cheapest · click + to add to your list',resNone:'Not on promotion in the chains’ flyers this week. Try another word (Dutch or French work best).',resMissing:'Not found at: {c}',resOffline:'No connection to the price data – try again later.',addBtn:'+ List',title2:'where is it cheapest',tabList:'My list',tabCmp:'Comparison',tabMap:'Map',tabFold:'When flyers come out',
+ listH:'My shopping list',listNote:'Type a product (e.g. cheese, cola, coffee) and you instantly see its prices in every shop’s flyer. “+ List” adds it to your shopping list.',
  searchPh:'e.g. milk, Coca-Cola, coffee…',addCustom:'+ Add as my own product',exp:'Copy data (JSON)',imp:'Paste data (JSON)',clr:'Clear list',server:'Server',reconnect:'Refresh prices',
  cmpH:'Comparing your list',totH:'Total per chain (only products the chain has)',detH:'Details per product',
  mapH:'Nearest shops',mapNote:'Shop data: OpenStreetMap. Allow location access or type a city/postcode.',geo:'My location',placePh:'e.g. 1000 Brussels, Ghent, Liège',find:'Search',onlyList:'only chains in the comparison',
@@ -226,8 +239,8 @@ en:{title1:'Flyers',title2:'where is it cheapest',tabList:'My list',tabCmp:'Comp
  cheapFor:'cheapest for {n}',cheapForLong:'Cheapest for {n} of your products',noShops:'No shops found within this radius.',shopsMsg:'{n} shops within {r} km. Bigger dots = chains where at least one product on your list is cheapest.',overpassErr:'OpenStreetMap (Overpass) is not responding – try again shortly.',
  thChain:'Chain',thStart:'New flyer / start',thValid:'Valid',thNext:'Next (approx.)',thNote:'Note',thSrc:'Source',today:'today',weekly:'1 week',biweekly:'2 weeks',irregular:'irregular',unconfirmed:'Unconfirmed',
  copied:'Copied ✓',copyFail:'Copying not allowed',impH:'Paste data',impNote:'Paste JSON copied from this app.',impBtn:'Paste',promo2nd:'2nd at -50%'},
-bg:{title1:'Брошури',title2:'къде е най-евтино',tabList:'Моят списък',tabCmp:'Сравнение',tabMap:'Карта',tabFold:'Кога излизат брошурите',
- listH:'Моят списък с продукти',listNote:'Търси в каталога или добави свой продукт. Снимките идват от Open Food Facts; можеш да смениш снимката и цените за всеки продукт.',
+bg:{title1:'Брошури',resH:'Цени за „{q}“ в брошурите',resNote:'{n} оферти в {c} вериги · зелено = най-евтино · натисни +, за да го добавиш в списъка',resNone:'Тази седмица не е в промоция в брошурите. Пробвай с друга дума (на нидерландски или френски се намира най-добре).',resMissing:'Не е намерено в: {c}',resOffline:'Няма връзка с данните за цените – опитай по-късно.',addBtn:'+ Списък',title2:'къде е най-евтино',tabList:'Моят списък',tabCmp:'Сравнение',tabMap:'Карта',tabFold:'Кога излизат брошурите',
+ listH:'Моят списък с продукти',listNote:'Напиши продукт (напр. сирене, кола, кафе) и веднага виждаш цените му в брошурите на всеки магазин. С „+ Списък“ го добавяш в списъка си.',
  searchPh:'напр. мляко, Coca-Cola, кафе…',addCustom:'+ Добави като свой продукт',exp:'Копирай данните (JSON)',imp:'Вмъкни данни (JSON)',clr:'Изчисти списъка',server:'Сървър',reconnect:'Обнови цените',
  cmpH:'Сравнение на списъка',totH:'Общо по вериги (само продуктите, които веригата има)',detH:'Детайли по продукт',
  mapH:'Най-близките магазини',mapNote:'Данни за магазините: OpenStreetMap. Позволи достъп до местоположението или въведи град/пощенски код.',geo:'Моето местоположение',placePh:'напр. 1000 Brussel, Gent, Liège',find:'Търси',onlyList:'само вериги от сравнението',
@@ -374,6 +387,8 @@ const CAT=[
  ['Kattenvoer 12×85 g','Nourriture chat 12×85 g','Cat food 12×85 g','Храна за котки 12×85 г','kattenvoer natvoer','pet',5.9,'#af601a'],
  ['Hondenvoer 3 kg','Croquettes chien 3 kg','Dog food 3 kg','Храна за кучета 3 кг','hondenvoer droog','pet',11.5,'#935116']
 ];
+// algemene Nederlandse zoekterm per catalogusproduct (vindt ook andere merken/maten)
+const GEN=["melk", "melk", "eieren", "boter", "kaas", "yoghurt", "brood", "bananen", "appels", "aardappelen", "tomaten", "kip", "gehakt", "spaghetti", "rijst", "olijfolie", "suiker", "bloem", "koffie", "koffie", "coca-cola", "water", "jupiler", "sinaasappelsap", "chocolade", "chips", "ketchup", "mayonaise", "toiletpapier", "wasmiddel", "afwasmiddel", "keukenrol", "tandpasta", "shampoo", "deodorant", "luiers", "kattenvoer", "hondenvoer"];
 const LI={nl:0,fr:1,en:2,bg:3};
 const catName=i=>CAT[i][LI[S.lang]];
 const nm=it=>(it.id[0]==='c'&&!it.renamed&&CAT[+it.id.slice(1)])?catName(+it.id.slice(1)):it.name;
@@ -416,7 +431,7 @@ async function loadStatic(){
  const r=await fetch('data/offers.json',{cache:'no-cache'});if(!r.ok)throw new Error('no static data');
  const j=await r.json();
  LIVE.status=j.chains||[];LIVE.chains=LIVE.status.filter(c=>c.n).map(c=>c.chain);
- const offers=(j.offers||[]).filter(o=>LIVE.chains.includes(o.chain)&&(!o.valid_to||o.valid_to>=todayISO));
+ const offers=(j.offers||[]).filter(o=>LIVE.chains.includes(o.chain)&&(!o.valid_to||o.valid_to>=todayISO));LIVE.offers=offers;
  LIVE.data=Object.fromEntries(S.items.map(it=>[it.id,FWMatch.bestPerChain(it.q||it.name,offers,new Set(it.exclude||[]))]));
  LIVE.on=LIVE.chains.length>0;LIVE.state=LIVE.on?'ok':'empty';
  LIVE.last=LIVE.status.map(c=>c.finished_at).filter(Boolean).sort().pop();
@@ -509,13 +524,60 @@ document.getElementById('mylist').addEventListener('click',e=>{const b=e.target.
  if(b.dataset.a==='e')return editItem(i);save();renderList();});
 
 const q=document.getElementById('q'),sug=document.getElementById('sug');
-q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();if(!v){sug.style.display='none';return}
- const res=CAT.map((c,i)=>({c,i})).filter(({c})=>c.slice(0,5).join(' ').toLowerCase().includes(v)).slice(0,10);
- sug.innerHTML=res.map(({c,i})=>`<div data-i="${i}">${esc(catName(i))} <span class="note">· ${esc(c[4])}</span></div>`).join('')||`<div class="note">${esc(t('notInCat'))}</div>`;
- sug.style.display='block';});
+// ---------- Zoeken: prijzen per winkel terwijl je typt ----------
+let st;
+q.addEventListener('input',()=>{clearTimeout(st);st=setTimeout(searchNow,250)});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(st);searchNow()}});
+function catHits(v){return CAT.map((c,i)=>({c,i})).filter(({c})=>c.slice(0,5).join(' ').toLowerCase().includes(v))}
+async function offersFor(queries){
+ // geeft [{...offer,score}] terug: statisch via match.js, of via de server (/api/offers)
+ const out=new Map();
+ for(const qq of queries){
+  let rows=[];
+  if(LIVE.offers){rows=LIVE.offers.map(o=>({...o,score:FWMatch.score(qq,o)})).filter(o=>o.score>=60)}
+  else if(LIVE.on){try{rows=(await (await fetch(apiBase()+'/api/offers?limit=150&q='+encodeURIComponent(qq))).json()).filter(o=>o.score>=60)}catch(e){}}
+  for(const o of rows){const k=o.chain+':'+o.ext_id;if(!out.has(k)||out.get(k).score<o.score)out.set(k,o)}
+ }
+ return [...out.values()];
+}
+async function searchNow(){
+ const raw=q.value.trim(),v=raw.toLowerCase(),box=document.getElementById('results');
+ if(v.length<2){sug.style.display='none';box.innerHTML='';return}
+ const hits=catHits(v).slice(0,8);
+ sug.innerHTML=hits.map(({c,i})=>`<div data-i="${i}">+ ${esc(catName(i))} <span class="note">· ${esc(c[4])}</span></div>`).join('');
+ sug.style.display=hits.length?'block':'none';
+ if(!LIVE.on){box.innerHTML=`<div class="res"><p class="note" style="margin:0">${esc(t('resOffline'))}</p></div>`;return}
+ // zoekwoorden: wat je typt + de Nederlandse zoekterm van gevonden catalogusproducten (zo werkt ook „мляко” of „lait”)
+ const queries=[...new Set([raw,...hits.slice(0,3).flatMap(({c,i})=>[c[4],GEN[i]])])];
+ const rows=await offersFor(queries);
+ if(q.value.trim()!==raw)return;
+ if(!rows.length){box.innerHTML=`<div class="res"><h3>${esc(t('resH',{q:raw}))}</h3><p class="note" style="margin:0">${esc(t('resNone'))}</p></div>`;return}
+ const byChain={};rows.forEach(o=>(byChain[o.chain]=byChain[o.chain]||[]).push(o));
+ const top=Math.max(...rows.map(o=>o.score));for(const ch in byChain){byChain[ch]=byChain[ch].filter(o=>o.score>=top-20).sort((a,b)=>((a.price??1e9)-(b.price??1e9))||(b.score-a.score));if(!byChain[ch].length)delete byChain[ch]}
+ const chains=Object.keys(byChain).sort((a,b)=>(Math.min(...byChain[a].slice(0,3).map(o=>o.price??1e9)))-(Math.min(...byChain[b].slice(0,3).map(o=>o.price??1e9))));
+ const bestP=Math.min(...rows.filter(o=>o.score>=70).map(o=>o.price??1e9));
+ const missing=LIVE.chains.filter(c=>!byChain[c]);
+ window.__res=[];
+ box.innerHTML=`<div class="res"><h3>${esc(t('resH',{q:raw}))}</h3><p class="note" style="margin:0 0 6px">${esc(t('resNote',{n:rows.length,c:chains.length}))}</p>`+
+  chains.map(ch=>byChain[ch].slice(0,3).map(o=>{const i=window.__res.push(o)-1;
+   return `<div class="rrow ${o.price!=null&&o.price===bestP?'best':''}"><span class="ch"><span class="pill" style="background:${CHM[ch].c}">${esc(CHM[ch].n)}</span></span>
+    ${o.image?`<img src="${esc(o.image)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:'<span></span>'}
+    <span class="nm">${o.url?`<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.name)}</a>`:esc(o.name)} ${o.unit?`<small>${esc(o.unit)}</small>`:''}<br>
+     ${o.promo?`<span class="promo">${esc(o.promo)}</span> `:''}<small>${o.valid_to?esc(t('until'))+' '+dm(o.valid_to):''}${o.valid_from&&o.valid_from>todayISO?' · '+esc(t('from'))+' '+dm(o.valid_from):''}${o.note?' · '+esc(noteTxt(o.note)):''}</small></span>
+    <span class="pr">${o.old_price?`<s>${eur(o.old_price)}</s>`:''}${eur(o.price)}</span>
+    <button class="btn ghost" type="button" data-add="${i}">${esc(t('addBtn'))}</button></div>`}).join('')).join('')+
+  (missing.length?`<p class="note" style="margin:8px 0 0">${esc(t('resMissing',{c:missing.map(c=>CHM[c].n).join(', ')}))}</p>`:'')+'</div>';
+}
+document.getElementById('results').addEventListener('click',e=>{const b=e.target.closest('button[data-add]');if(!b)return;const o=window.__res[+b.dataset.add];
+ const hit=catHits(q.value.trim().toLowerCase())[0];
+ const it=hit?catItem(hit.i):{id:'u'+Date.now(),name:o.name,q:o.name,cat:'food',custom:1,col:CHM[o.chain].c,n:1};
+ if(!hit){it.q=[o.brand,o.name].filter(Boolean).join(' ')}
+ const ex=S.items.find(x=>x.id===it.id);if(ex)ex.n++;else S.items.push(it);
+ if(o.image&&!S.imgs[it.id])S.imgs[it.id]=o.image;
+ b.textContent='✓';save();renderList();liveSoon();});
 sug.addEventListener('click',e=>{const d=e.target.closest('div[data-i]');if(!d)return;const i=+d.dataset.i,id='c'+i;
  const ex=S.items.find(x=>x.id===id);if(ex)ex.n++;else S.items.push(catItem(i));
- q.value='';sug.style.display='none';save();renderList();liveSoon();});
+ q.value='';sug.style.display='none';document.getElementById('results').innerHTML='';save();renderList();liveSoon();});
 document.getElementById('addCustom').onclick=()=>{const v=q.value.trim();if(!v){q.focus();return}
  S.items.push({id:'u'+Date.now(),name:v,q:v,cat:'food',custom:1,col:'#5b6370',n:1});q.value='';sug.style.display='none';save();renderList();liveSoon();editItem(S.items.length-1);};
 
