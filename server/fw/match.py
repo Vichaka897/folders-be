@@ -6,7 +6,7 @@ import unicodedata
 
 from rapidfuzz import fuzz
 
-UNIT_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|g|gr|l|cl|ml|st|stuks|x)\b")
+UNIT_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|g|gr|l|cl|ml|st|stuks)\b")
 STOP = {"de", "het", "een", "en", "of", "met", "van", "voor", "per", "alle", "soorten", "la", "le", "les", "et", "au"}
 
 
@@ -38,7 +38,7 @@ def qty(s: str) -> tuple[float, str] | None:
 
 def words(s: str) -> list[str]:
     s = UNIT_RE.sub(" ", norm(s))
-    return [w for w in re.split(r"[\s.,]+", s) if len(w) > 1 and w not in STOP and not w.isdigit()]
+    return [w for w in re.split(r"[\s.,]+", s) if len(w) > 1 and w not in STOP and not re.fullmatch(r"\d+x?|x\d*", w)]  # 24x, 6x… = verpakking
 
 
 def score(query: str, offer: dict) -> float:

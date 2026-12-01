@@ -1,6 +1,6 @@
 // Същото разпознаване като server/fw/match.py – за статичната версия (GitHub Pages).
 (function (root) {
-  const UNIT_RE = /(\d+(?:[.,]\d+)?)\s*(kg|g|gr|l|cl|ml|st|stuks|x)\b/;
+  const UNIT_RE = /(\d+(?:[.,]\d+)?)\s*(kg|g|gr|l|cl|ml|st|stuks)\b/;
   const UNIT_RE_G = new RegExp(UNIT_RE.source, 'g');
   const STOP = new Set('de het een en of met van voor per alle soorten la le les et au'.split(' '));
   function norm(s) {
@@ -20,7 +20,7 @@
     return [v, 'st'];
   }
   function words(s) {
-    return norm(s).replace(UNIT_RE_G, ' ').split(/[\s.,]+/).filter(w => w.length > 1 && !STOP.has(w) && !/^\d+$/.test(w));
+    return norm(s).replace(UNIT_RE_G, ' ').split(/[\s.,]+/).filter(w => w.length > 1 && !STOP.has(w) && !/^(\d+x?|x\d*)$/.test(w));  // 24x, 6x… = verpakking
   }
   function lcs(a, b) {
     if (!a.length || !b.length) return 0;
